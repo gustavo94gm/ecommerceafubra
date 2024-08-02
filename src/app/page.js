@@ -7,12 +7,13 @@ import { Button } from '@/components/ui/button';
 
 const getOrders = async (orderNumber) => {
   try {
-    const response = await axios.get(`/api/getOrders?orderNumber=${orderNumber}`, {
+    const response = await axios.get(`http://api.anymarket.com.br/v2/orders?gumgaToken=259083396L259061580E1797178320333C170386632033300O1.I`, {
       headers: {
         'Content-Type': 'application/json',
       },
     });
     console.log(response.data);
+    setOrders(response.data);
   } catch (error) {
     console.error(error);
   }
@@ -23,6 +24,7 @@ export default function Home() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    console.log(orderNumber)
     getOrders(orderNumber);
   };
 
