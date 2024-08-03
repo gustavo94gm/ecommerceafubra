@@ -3,11 +3,47 @@ import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { useToast } from "@/components/ui/use-toast"
 import axios from 'axios';
+import { Toaster } from '@/components/ui/toaster';
+
+const filterOrderData = (order) => {
+  return {
+    id: order.id,
+    accountName: order.accountName,
+    marketPlaceId: order.marketPlaceId,
+    marketPlaceNumber: order.marketPlaceNumber,
+    partnerId: order.partnerId,
+    marketPlace: order.marketPlace,
+    subChannel: order.subChannel,
+    subChannelNormalized: order.subChannelNormalized,
+    createdAt: order.createdAt,
+    paymentDate: order.paymentDate,
+    cancelDate: order.cancelDate,
+    shippingOptionId: order.shippingOptionId,
+    transmissionStatus: order.transmissionStatus,
+    status: order.status,
+    marketPlaceStatus: order.marketPlaceStatus,
+    marketPlaceStatusComplement: order.marketPlaceStatusComplement,
+    documentIntermediator: order.documentIntermediator,
+    intermediateRegistrationId: order.intermediateRegistrationId,
+    documentPaymentInstitution: order.documentPaymentInstitution,
+    fulfillment: order.fulfillment,
+    quoteReconciliation: order.quoteReconciliation,
+    discount: order.discount,
+    freight: order.freight,
+    sellerFreight: order.sellerFreight,
+    interestValue: order.interestValue,
+    gross: order.gross,
+    total: order.total,
+    marketPlaceUrl: order.marketPlaceUrl,
+    marketPlaceShipmentStatus: order.marketPlaceShipmentStatus,
+  };
+};
 
 const fetchOrders = async (setGeneralOrders) => {
   try {
-    const response = await axios.get('/api/getOrders');
+    const response = await axios.get('/api/anymarket/getOrders');
     setGeneralOrders(response.data);
   } catch (error) {
     console.error('Error fetching orders:', error);
@@ -16,8 +52,9 @@ const fetchOrders = async (setGeneralOrders) => {
 
 const fetchOrderById = async (orderNumber, setOrdersById) => {
   try {
-    const response = await axios.get(`/api/getOrdersById?orderNumber=${orderNumber}`);
-    setOrdersById(response.data);
+    const response = await axios.get(`/api/anymarket/getOrdersById?orderNumber=${orderNumber}`);
+    const filteredData = filterOrderData(response.data);
+    setOrdersById(filteredData);
   } catch (error) {
     console.error('Error fetching orders:', error);
   }
@@ -27,6 +64,7 @@ export default function Home() {
   const [orderNumber, setOrderNumber] = useState('');
   const [generalOrders, setGeneralOrders] = useState([]);
   const [ordersById, setOrdersById] = useState([]);
+  const { toast } = useToast();
 
   const handleGeneralSubmit = (event) => {
     event.preventDefault();
@@ -40,6 +78,7 @@ export default function Home() {
 
   return (
     <div className='flex flex-col items-center justify-center'>
+      <title>Busca pedidos</title>
       <div className='border-gray-600 border-[0.3rem] p-10'>
         <form onSubmit={handleGeneralSubmit} className='flex flex-col'>
           <Label>Busca pedidos Anymarket</Label>
@@ -56,7 +95,7 @@ export default function Home() {
           <Button className='mt-2' type='submit'>Get pedidos por ID</Button>
         </form>
       </div>
-      <div className='flex gap-[10rem]'>
+      <div className='flex gap-[10rem] mt-14'>
         <div className='h-[36rem] w-[35rem] overflow-auto'>
           <h2>Pedidos geral retornados:</h2>
           <pre>{JSON.stringify(generalOrders, null, 2)}</pre>
@@ -66,6 +105,7 @@ export default function Home() {
           <pre>{JSON.stringify(ordersById, null, 2)}</pre>
         </div>
       </div>
+      <Toaster />
     </div>
   );
 }
