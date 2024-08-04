@@ -1,5 +1,6 @@
 'use client';
 import React, { useState } from 'react';
+import Transport from '@/components/Transport';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -77,6 +78,7 @@ export default function Home() {
   };
 
   return (
+    <>
     <div className='flex flex-col items-center justify-center'>
       <title>Busca pedidos</title>
       <div className='border-gray-600 border-[0.3rem] p-10'>
@@ -107,5 +109,9 @@ export default function Home() {
       </div>
       <Toaster />
     </div>
+    <div>
+      <Transport />
+    </div>
+    </>
   );
 }
