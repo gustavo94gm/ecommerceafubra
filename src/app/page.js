@@ -8,14 +8,14 @@ import { useToast } from "@/components/ui/use-toast"
 import axios from 'axios';
 import { Toaster } from '@/components/ui/toaster';
 
-const filterOrderData = (order) => {
+const filterOrderDataAny = (order) => {
   return {
-    id: order.id,
+    "ID do Pedido dentro da Anymarket": order.id,
     accountName: order.accountName,
     marketPlaceId: order.marketPlaceId,
     marketPlaceNumber: order.marketPlaceNumber,
     partnerId: order.partnerId,
-    marketPlace: order.marketPlace,
+    "Marketplace de compra": order.marketPlace,
     subChannel: order.subChannel,
     subChannelNormalized: order.subChannelNormalized,
     createdAt: order.createdAt,
@@ -54,7 +54,7 @@ const fetchOrders = async (setGeneralOrders) => {
 const fetchOrderById = async (orderNumber, setOrdersById) => {
   try {
     const response = await axios.get(`/api/anymarket/getOrdersById?orderNumber=${orderNumber}`);
-    const filteredData = filterOrderData(response.data);
+    const filteredData = filterOrderDataAny(response.data);
     setOrdersById(filteredData);
   } catch (error) {
     console.error('Error fetching orders:', error);
