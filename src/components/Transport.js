@@ -2,11 +2,105 @@ import React, { useState } from 'react';
 import JSZip from 'jszip';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils"
+import { Label } from './ui/label';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import {
+    Command,
+    CommandEmpty,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from "@/components/ui/command"
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover"
 import axios from 'axios';
+
+const transportadoras = [
+    {
+        id: 1,
+        value: "bauer_express",
+        label: "Bauer Express",
+    },
+    {
+        id: 2,
+        value: 'braspress',
+        label: 'Braspress',
+    },
+    {
+        id: 3,
+        value: 'carvalima_transportes',
+        label: 'Carvalima Transportes',
+    },
+    {
+        id: 4,
+        value: 'correios',
+        label: 'Correios',
+    },
+    {
+        id: 5,
+        value: 'direcional',
+        label: 'Direcional',
+    },
+    {
+        id: 6,
+        value: 'eu_entrego',
+        label: 'Eu Entrego',
+    },
+    {
+        id: 7,
+        value: 'jet_express',
+        label: 'J&T Express',
+    },
+    {
+        id: 8,
+        value: 'mercado_livre',
+        label: 'Mercado Livre',
+    },
+    {
+        id: 9,
+        value: 'pajucara',
+        label: 'Pajucara',
+    },
+    {
+        id: 10,
+        value: 'paulineris',
+        label: 'Paulineris',
+    },
+
+    {
+        id: 11,
+        value: 'rodonaves',
+        label: 'Rodonaves',
+    },
+    {
+        id: 12,
+        value: 'total_express',
+        label: 'Total Express',
+    },
+    {
+        id: 13,
+        value: 'transporte_generoso',
+        label: 'Transporte Generoso',
+    },
+    {
+        id: 14,
+        value: 'tw_transportes',
+        label: 'TW Transportes',
+    }
+]
 
 export default function Transport() {
     const [files, setFiles] = useState([]);
+    const [open, setOpen] = React.useState(false)
+    const [value, setValue] = React.useState("")
+    const [numeroDaFatura, setNumeroDaFatura] = useState('');
+    const [valorTotalFatura, setValorTotalFatura] = useState('');
 
     const handleFileChange = async (event) => {
         const file = event.target.files[0];
@@ -20,7 +114,8 @@ export default function Transport() {
                     const parser = new DOMParser();
                     const xmlDoc = parser.parseFromString(content, "application/xml");
                     const chave = xmlDoc.getElementsByTagName("chave")[0].textContent;
-                    extractedFiles.push({ name: zipEntry.name, content, chave });
+                    const valorCteTransportadora = parseFloat(xmlDoc.getElementsByTagName("vRec")[0].textContent);
+                    extractedFiles.push({ name: zipEntry.name, content, chave, valorCteTransportadora });
                 }
             });
             setFiles(extractedFiles);
@@ -29,27 +124,41 @@ export default function Transport() {
         }
     };
 
-    const cadastrarChave = async (chave) => {
+    const cadastrarChave = async (chave, valorTotalFatura, transportadoraId, numeroDaFatura, valorCteTransportadora) => {
         try {
-            const response = await axios.post('/api/postChave', { chave }, {
+            if (valorCteTransportadora == null) {
+                throw new Error('valorCteTransportadora não pode ser nulo.');
+            }
+            const response = await axios.post('/api/postChave', {
+                chave,
+                valorTotalFatura: parseFloat(valorTotalFatura),
+                transportadoraId,
+                numeroDaFatura,
+                valorCteTransportadora: parseFloat(valorCteTransportadora)
+            }, {
                 headers: {
                     'Content-Type': 'application/json',
                 },
             });
-    
             if (response.status !== 201) {
-                throw new Error('Erro ao cadastrar a chave.');
+                throw new Error('Erro ao cadastrar a fatura.');
             }
-    
-            console.log('Chave cadastrada com sucesso!', response.data);
+            console.log('Fatura cadastrada com sucesso!', response.data);
         } catch (error) {
             console.error('Erro:', error);
         }
     };
 
     const handleSubmit = () => {
+        const selectedTransportadora = transportadoras.find(t => t.value === value);
+        if (!selectedTransportadora) {
+            console.error('Transportadora não selecionada.');
+            return;
+        }
+        const transportadoraId = selectedTransportadora.id;
+
         files.forEach(file => {
-            cadastrarChave(file.chave);
+            cadastrarChave(file.chave, parseFloat(valorTotalFatura), transportadoraId, numeroDaFatura, file.valorCteTransportadora);
         });
         console.log(files);
     };
@@ -69,8 +178,69 @@ export default function Transport() {
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
-                        <div className="items-center gap-4">
-                            <Input type='file' accept='.zip' className='w-full' multiple={false} onChange={handleFileChange} />
+                        <div className="items-center gap-4 mb-1">
+                            <Popover open={open} onOpenChange={setOpen}>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        role="combobox"
+                                        aria-expanded={open}
+                                        className="w-full justify-between"
+                                    >
+                                        {value
+                                            ? transportadoras.find((transportadoras) => transportadoras.value === value)?.label
+                                            : "Selecione a transportadora"}
+                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="p-0">
+                                    <Command>
+                                        <CommandInput placeholder="Pesquise uma transportadora" />
+                                        <CommandList>
+                                            <CommandEmpty>Transportadora não encontrada</CommandEmpty>
+                                            <CommandGroup>
+                                                {transportadoras.map((transportadoras) => (
+                                                    <CommandItem
+                                                        key={transportadoras.value}
+                                                        value={transportadoras.value}
+                                                        onSelect={(currentValue) => {
+                                                            setValue(currentValue === value ? "" : currentValue)
+                                                            setOpen(false)
+                                                        }}
+                                                    >
+                                                        <Check
+                                                            className={cn(
+                                                                "mr-2 h-4 w-4",
+                                                                value === transportadoras.value ? "opacity-100" : "opacity-0"
+                                                            )}
+                                                        />
+                                                        {transportadoras.label}
+                                                    </CommandItem>
+                                                ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                        <div>
+                            <Label className='ml-2'>Número da fatura</Label>
+                            <Input
+                                type='text'
+                                placeholder='Número da fatura'
+                                className='mb-3'
+                                value={numeroDaFatura}
+                                onChange={(e) => setNumeroDaFatura(e.target.value)}
+                            />
+                            <Label className='ml-2'>Valor total da fatura</Label>
+                            <Input
+                                type='text'
+                                placeholder='Valor total da fatura'
+                                className='mb-6'
+                                value={valorTotalFatura}
+                                onChange={(e) => setValorTotalFatura(parseFloat(e.target.value))}
+                            />
+                            <Input type='file' accept='.zip' multiple={false} onChange={handleFileChange} />
                         </div>
                     </div>
                     <DialogFooter>

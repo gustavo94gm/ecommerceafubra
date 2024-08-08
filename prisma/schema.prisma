@@ -11,11 +11,17 @@ datasource db {
 }
 
 model Transportadoras {
-  id            Int      @id @default(autoincrement())
-  nome          String
+  id      Int      @id @default(autoincrement())
+  nome    String
+  faturas Fatura[]
 }
 
 model Fatura {
-  id     Int    @id @default(autoincrement())
-  chave  String
+  id                     Int             @id @default(autoincrement())
+  numeroDaFatura         String
+  chave                  String
+  valorTotalFatura       Float
+  valorCteTransportadora Float
+  transportadora         Transportadoras @relation(fields: [transportadoraId], references: [id])
+  transportadoraId       Int
 }
