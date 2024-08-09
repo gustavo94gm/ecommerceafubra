@@ -106,6 +106,7 @@ export default function Transport() {
         const file = event.target.files[0];
         if (file && file.name.endsWith('.zip')) {
             const zip = new JSZip();
+            console.log('file:', file);
             const zipContent = await zip.loadAsync(file);
             const extractedFiles = [];
             zipContent.forEach(async (relativePath, zipEntry) => {
