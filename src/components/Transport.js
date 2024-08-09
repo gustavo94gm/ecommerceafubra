@@ -174,7 +174,7 @@ export default function Transport() {
                     <DialogHeader>
                         <DialogTitle>Cadastro Fatura Transportadora</DialogTitle>
                         <DialogDescription>
-                            Para cadastrar uma fatura de transportadora, selecione o arquivo com os dados de transporte.
+                            Para cadastrar uma fatura de transportadora, selecione o arquivo com os dados de transporte e preencha os campos abaixo.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
@@ -185,7 +185,7 @@ export default function Transport() {
                                         variant="outline"
                                         role="combobox"
                                         aria-expanded={open}
-                                        className="w-full justify-between"
+                                        className="w-full justify-between pl-2"
                                     >
                                         {value
                                             ? transportadoras.find((transportadoras) => transportadoras.value === value)?.label
@@ -240,6 +240,7 @@ export default function Transport() {
                                 value={valorTotalFatura}
                                 onChange={(e) => setValorTotalFatura(parseFloat(e.target.value))}
                             />
+                            <Label className='ml-2'>Arquivo .zip contendo os arquivos XML</Label>
                             <Input type='file' accept='.zip' multiple={false} onChange={handleFileChange} />
                         </div>
                     </div>

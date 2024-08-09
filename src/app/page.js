@@ -98,7 +98,7 @@ export default function Home() {
             <Button className='mt-2' type='submit'>Get pedidos por ID</Button>
           </form>
         </div>
-        <div className='flex gap-[10rem] mt-14'>
+        <div className='flex gap-[10rem] mt-14 max-w-full'>
           <div className='h-[36rem] w-[35rem] overflow-auto'>
             <h2>Pedidos geral retornados:</h2>
             <pre>{JSON.stringify(generalOrders, null, 2)}</pre>
@@ -112,8 +112,8 @@ export default function Home() {
       </div>
       <div>
         <Transport />
-        <div>
-          <h1 className="scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl">
+        <div className='mt-14'>
+          <h1 className="scroll-m-20 text-center text-4xl font-extrabold tracking-tight lg:text-5xl">
             Lista Faturas de Transportadoras
           </h1>
           <TransportadorasTable />
