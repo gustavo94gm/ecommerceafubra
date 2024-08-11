@@ -116,7 +116,12 @@ export default function Transport() {
                     const xmlDoc = parser.parseFromString(content, "application/xml");
                     const chave = xmlDoc.getElementsByTagName("chave")[0].textContent;
                     const valorCteTransportadora = parseFloat(xmlDoc.getElementsByTagName("vRec")[0].textContent);
-                    extractedFiles.push({ name: zipEntry.name, content, chave, valorCteTransportadora });
+                    const nCT = xmlDoc.getElementsByTagName("nCT")[0].textContent;
+                    const UFEnv = xmlDoc.getElementsByTagName("UFEnv")[0].textContent;
+                    const xMunIni = xmlDoc.getElementsByTagName("xMunIni")[0].textContent;
+                    const UFFim = xmlDoc.getElementsByTagName("UFFim")[0].textContent;
+                    const xMunFim = xmlDoc.getElementsByTagName("xMunFim")[0].textContent;
+                    extractedFiles.push({ name: zipEntry.name, content, chave, valorCteTransportadora, nCT, UFEnv, xMunIni, UFFim, xMunFim });
                 }
             });
             setFiles(extractedFiles);
@@ -124,18 +129,14 @@ export default function Transport() {
             alert("Por favor, selecione um arquivo .zip");
         }
     };
-
-    const cadastrarChave = async (chave, valorTotalFatura, transportadoraId, numeroDaFatura, valorCteTransportadora) => {
+    
+    const cadastrarFaturaComCtes = async (ctes, valorTotalFatura, transportadoraId, numeroDaFatura) => {
         try {
-            if (valorCteTransportadora == null) {
-                throw new Error('valorCteTransportadora não pode ser nulo.');
-            }
             const response = await axios.post('/api/postChave', {
-                chave,
+                ctes,
                 valorTotalFatura: parseFloat(valorTotalFatura),
                 transportadoraId,
                 numeroDaFatura,
-                valorCteTransportadora: parseFloat(valorCteTransportadora)
             }, {
                 headers: {
                     'Content-Type': 'application/json',
@@ -144,24 +145,30 @@ export default function Transport() {
             if (response.status !== 201) {
                 throw new Error('Erro ao cadastrar a fatura.');
             }
-            console.log('Fatura cadastrada com sucesso!', response.data);
         } catch (error) {
-            console.error('Erro:', error);
+            console.error('Erro ao cadastrar a fatura:', error);
         }
     };
 
     const handleSubmit = () => {
         const selectedTransportadora = transportadoras.find(t => t.value === value);
         if (!selectedTransportadora) {
-            console.error('Transportadora não selecionada.');
+            alert('Por favor, selecione uma transportadora.');
             return;
         }
         const transportadoraId = selectedTransportadora.id;
 
-        files.forEach(file => {
-            cadastrarChave(file.chave, parseFloat(valorTotalFatura), transportadoraId, numeroDaFatura, file.valorCteTransportadora);
-        });
-        console.log(files);
+        const ctes = files.map(file => ({
+            chave: file.chave,
+            valorCteTransportadora: parseFloat(file.valorCteTransportadora),
+            nCT: file.nCT,
+            UFEnv: file.UFEnv,
+            xMunIni: file.xMunIni,
+            UFFim: file.UFFim,
+            xMunFim: file.xMunFim,
+        }));
+
+        cadastrarFaturaComCtes(ctes, valorTotalFatura, transportadoraId, numeroDaFatura);
     };
 
     return (

@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 export async function POST(request) {
   try {
-      const { chave, valorTotalFatura, valorCteTransportadora, transportadoraId, numeroDaFatura } = await request.json();
+      const { ctes, valorTotalFatura, transportadoraId, numeroDaFatura } = await request.json();
 
       const transportadora = await prisma.transportadoras.findUnique({
           where: { id: transportadoraId },
@@ -13,17 +13,21 @@ export async function POST(request) {
           return NextResponse.json({ error: 'Transportadora não encontrada.' }, { status: 404 });
       }
 
-      const response = await prisma.fatura.create({
+      const fatura = await prisma.fatura.create({
           data: {
-              chave,
-              valorTotalFatura,
-              valorCteTransportadora,
-              transportadoraId,
               numeroDaFatura,
+              valorTotalFatura,
+              transportadoraId,
+              ctes: {
+                  create: ctes,
+              },
+          },
+          include: {
+              ctes: true,
           },
       });
 
-      return NextResponse.json(response, { status: 201 });
+      return NextResponse.json(fatura, { status: 201 });
   } catch (error) {
       console.error('Erro ao criar a fatura:', error);
       return NextResponse.json({ error: 'Falha ao criar a fatura' }, { status: 500 });

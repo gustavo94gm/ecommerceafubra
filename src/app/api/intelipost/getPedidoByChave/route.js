@@ -19,9 +19,13 @@ export async function GET(request) {
         const response = await axios.request(options);
         const shipmentOrder = response.data?.content?.[0];
         const customerShippingCosts = shipmentOrder?.customer_shipping_costs;
+        const salesOrderNumber = shipmentOrder?.sales_order_number;
 
         if (customerShippingCosts !== null && customerShippingCosts !== undefined) {
-            return NextResponse.json({ customer_shipping_costs: customerShippingCosts });
+            return NextResponse.json({ 
+                customer_shipping_costs: customerShippingCosts,
+                sales_order_number: salesOrderNumber
+            });
         } else {
             return NextResponse.json({ error: 'No shipping cost data found' }, { status: 404 });
         }

@@ -3,15 +3,19 @@ import { NextResponse } from "next/server";
 
 export async function GET(request) {
     try {
-        const faturas = await prisma.fatura.findMany({
+        const ctes = await prisma.cte.findMany({
             include: {
-                transportadora: true,
+                fatura: {
+                    include: {
+                        transportadora: true,
+                    },
+                },
             },
         });
 
-        return NextResponse.json(faturas, { status: 200 });
+        return NextResponse.json(ctes, { status: 200 });
     } catch (error) {
-        console.error("Erro ao buscar faturas:", error);
-        return NextResponse.json({ error: "Falha ao buscar faturas" }, { status: 500 });
+        console.error("Erro ao buscar CTEs:", error);
+        return NextResponse.json({ error: "Falha ao buscar CTEs" }, { status: 500 });
     }
 }

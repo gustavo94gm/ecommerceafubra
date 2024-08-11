@@ -19,9 +19,21 @@ model Transportadoras {
 model Fatura {
   id                     Int             @id @default(autoincrement())
   numeroDaFatura         String
-  chave                  String
   valorTotalFatura       Float
-  valorCteTransportadora Float
   transportadora         Transportadoras @relation(fields: [transportadoraId], references: [id])
   transportadoraId       Int
+  ctes                   Cte[]
+}
+
+model Cte {
+  id                     Int     @id @default(autoincrement())
+  chave                  String
+  valorCteTransportadora Float
+  nCT                    String
+  UFEnv                  String
+  xMunIni                String
+  UFFim                  String
+  xMunFim                String
+  faturaId               Int
+  fatura                 Fatura  @relation(fields: [faturaId], references: [id])
 }
