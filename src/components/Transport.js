@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 import { Label } from './ui/label';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import {
@@ -13,13 +13,15 @@ import {
     CommandInput,
     CommandItem,
     CommandList,
-} from "@/components/ui/command"
+} from "@/components/ui/command";
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
-} from "@/components/ui/popover"
+} from "@/components/ui/popover";
 import axios from 'axios';
+import { toast, ToastContainer, Slide } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 const transportadoras = [
     {
@@ -97,10 +99,11 @@ const transportadoras = [
 
 export default function Transport() {
     const [files, setFiles] = useState([]);
-    const [open, setOpen] = React.useState(false)
-    const [value, setValue] = React.useState("")
+    const [open, setOpen] = React.useState(false);
+    const [value, setValue] = React.useState("");
     const [numeroDaFatura, setNumeroDaFatura] = useState('');
     const [valorTotalFatura, setValorTotalFatura] = useState('');
+    const [loading, setLoading] = useState(false);
 
     const handleFileChange = async (event) => {
         const file = event.target.files[0];
@@ -126,11 +129,12 @@ export default function Transport() {
             });
             setFiles(extractedFiles);
         } else {
-            alert("Por favor, selecione um arquivo .zip");
+            toast.error("Por favor, selecione um arquivo .zip");
         }
     };
-    
+
     const cadastrarFaturaComCtes = async (ctes, valorTotalFatura, transportadoraId, numeroDaFatura) => {
+        setLoading(true);
         try {
             const response = await axios.post('/api/postChave', {
                 ctes,
@@ -145,15 +149,54 @@ export default function Transport() {
             if (response.status !== 201) {
                 throw new Error('Erro ao cadastrar a fatura.');
             }
+            toast.success('Fatura cadastrada com sucesso!', {
+                position: "bottom-right",
+                autoClose: 5000,
+                hideProgressBar: false,
+                closeOnClick: true,
+                pauseOnHover: true,
+                draggable: true,
+                progress: undefined,
+                theme: "colored",
+                transition: Slide,
+                });
         } catch (error) {
             console.error('Erro ao cadastrar a fatura:', error);
+            toast.error('Erro ao cadastrar a fatura.', {
+                position: "bottom-right",
+                autoClose: 5000,
+                hideProgressBar: false,
+                closeOnClick: true,
+                pauseOnHover: true,
+                draggable: true,
+                progress: undefined,
+                theme: "colored",
+                transition: Slide,
+                });
+        } finally {
+            setLoading(false);
         }
     };
 
     const handleSubmit = () => {
+        if (!value || !numeroDaFatura || !valorTotalFatura || files.length === 0) {
+            toast.info('Preencha todos os campos corretamente!', {
+                position: "bottom-right",
+                autoClose: 5000,
+                hideProgressBar: false,
+                closeOnClick: true,
+                pauseOnHover: true,
+                draggable: true,
+                progress: undefined,
+                theme: "colored",
+                transition: Slide,
+            });
+            return;
+        }
+
         const selectedTransportadora = transportadoras.find(t => t.value === value);
         if (!selectedTransportadora) {
-            alert('Por favor, selecione uma transportadora.');
+            toast.error('Por favor, selecione uma transportadora.');
             return;
         }
         const transportadoraId = selectedTransportadora.id;
@@ -173,6 +216,7 @@ export default function Transport() {
 
     return (
         <div className="flex flex-col justify-center items-center">
+            <ToastContainer />
             <h1>Cadastro de faturas transportadoras</h1>
             <Dialog>
                 <DialogTrigger asChild>
@@ -253,7 +297,9 @@ export default function Transport() {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button type="submit" onClick={handleSubmit}>Salvar</Button>
+                        <Button type="submit" onClick={handleSubmit} disabled={loading}>
+                            {loading ? 'Carregando...' : 'Salvar'}
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

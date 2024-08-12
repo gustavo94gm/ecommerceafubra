@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
 import axios from 'axios';
-import { Separator } from '@/components/ui/separator';
 
 const TransportadorasTable = () => {
     const [ctes, setCtes] = useState([]);
@@ -75,8 +74,8 @@ const TransportadorasTable = () => {
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor Total da fatura</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor CTE</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor pago pelo cliente</TableCell>
-                        <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transportadora</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Diferença entre valores pagos</TableCell>
+                        <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transportadora</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID do pedido</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Número CT-e</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">UF de envio</TableCell>
@@ -94,8 +93,8 @@ const TransportadorasTable = () => {
                             <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorTotalFatura)}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorCteTransportadora)}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.customerShippingCosts)}</TableCell>
-                            <TableCell className="px-6 py-4 whitespace-nowrap">{cte.transportadora}</TableCell>
                             <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(cte.diferencaValores)}`}>{formatValue(cte.diferencaValores)}</TableCell>
+                            <TableCell className="px-6 py-4 whitespace-nowrap">{cte.transportadora}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{cte.salesOrderNumber}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{cte.nCT}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFEnv}</TableCell>
