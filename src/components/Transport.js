@@ -172,11 +172,11 @@ export default function Transport() {
     };
 
     return (
-        <div className="flex flex-col justify-center items-center mt-20">
+        <div className="flex flex-col justify-center items-center">
             <h1>Cadastro de faturas transportadoras</h1>
             <Dialog>
                 <DialogTrigger asChild>
-                    <Button variant="outline">Cadastrar Fatura</Button>
+                    <Button>Cadastrar Fatura</Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-[425px]">
                     <DialogHeader>

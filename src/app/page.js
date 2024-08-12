@@ -16,6 +16,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import Link from 'next/link';
+import { Menu } from 'lucide-react';
 
 const SHEET_SIDES = ["left"]
 
@@ -24,11 +25,12 @@ export default function Home() {
   return (
     <>
       <div>
+        <title>Lista Geral Transportadoras</title>
         <div className="grid grid-cols-2 gap-2">
           {SHEET_SIDES.map((side) => (
             <Sheet key={side}>
               <SheetTrigger asChild>
-                <Button variant="outline">Menu</Button>
+                <Button className='w-[10rem] m-10'> <Menu className='mr-3'/>Menu</Button>
               </SheetTrigger>
               <SheetContent side={side}>
                 <SheetHeader>

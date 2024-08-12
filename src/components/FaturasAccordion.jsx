@@ -26,7 +26,8 @@ const FaturasAccordion = () => {
     };
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
+            <title>Faturas</title>
             {faturas.map((fatura) => (
                 <div key={fatura.id} className="border p-4 rounded shadow">
                     <h3>Fatura número: {fatura.numeroDaFatura}</h3>
