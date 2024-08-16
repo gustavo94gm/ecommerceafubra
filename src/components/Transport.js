@@ -99,8 +99,8 @@ const transportadoras = [
 
 export default function Transport() {
     const [files, setFiles] = useState([]);
-    const [open, setOpen] = React.useState(false);
-    const [value, setValue] = React.useState("");
+    const [open, setOpen] = useState(false);
+    const [value, setValue] = useState("");
     const [numeroDaFatura, setNumeroDaFatura] = useState('');
     const [valorTotalFatura, setValorTotalFatura] = useState('');
     const [loading, setLoading] = useState(false);
@@ -109,7 +109,6 @@ export default function Transport() {
         const file = event.target.files[0];
         if (file && file.name.endsWith('.zip')) {
             const zip = new JSZip();
-            console.log('file:', file);
             const zipContent = await zip.loadAsync(file);
             const extractedFiles = [];
             zipContent.forEach(async (relativePath, zipEntry) => {
@@ -130,6 +129,17 @@ export default function Transport() {
             setFiles(extractedFiles);
         } else {
             toast.error("Por favor, selecione um arquivo .zip");
+        }
+    };
+
+    const fetchIntelipostData = async (chave) => {
+        try {
+            const response = await axios.get(`/api/intelipost/getPedidoByChave?chave=${chave}`);
+            const { customer_shipping_costs, sales_order_number } = response.data;
+            return { valorPagoCliente: customer_shipping_costs, idDoPedido: sales_order_number };
+        } catch (error) {
+            console.error(`Erro ao buscar dados da Intelipost para a chave ${chave}:`, error.message);
+            return { valorPagoCliente: 'Erro ao buscar', idDoPedido: 'Erro ao buscar' };
         }
     };
 
@@ -159,7 +169,7 @@ export default function Transport() {
                 progress: undefined,
                 theme: "colored",
                 transition: Slide,
-                });
+            });
         } catch (error) {
             console.error('Erro ao cadastrar a fatura:', error);
             toast.error('Erro ao cadastrar a fatura.', {
@@ -172,13 +182,13 @@ export default function Transport() {
                 progress: undefined,
                 theme: "colored",
                 transition: Slide,
-                });
+            });
         } finally {
             setLoading(false);
         }
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         if (!value || !numeroDaFatura || !valorTotalFatura || files.length === 0) {
             toast.info('Preencha todos os campos corretamente!', {
                 position: "bottom-right",
@@ -193,24 +203,29 @@ export default function Transport() {
             });
             return;
         }
-
+    
         const selectedTransportadora = transportadoras.find(t => t.value === value);
         if (!selectedTransportadora) {
             toast.error('Por favor, selecione uma transportadora.');
             return;
         }
         const transportadoraId = selectedTransportadora.id;
-
-        const ctes = files.map(file => ({
-            chave: file.chave,
-            valorCteTransportadora: parseFloat(file.valorCteTransportadora),
-            nCT: file.nCT,
-            UFEnv: file.UFEnv,
-            xMunIni: file.xMunIni,
-            UFFim: file.UFFim,
-            xMunFim: file.xMunFim,
+    
+        const ctes = await Promise.all(files.map(async (file) => {
+            const intelipostData = await fetchIntelipostData(file.chave);
+            return {
+                chave: file.chave,
+                valorCteTransportadora: parseFloat(file.valorCteTransportadora),
+                valorPagoCliente: intelipostData.valorPagoCliente,
+                idDoPedido: intelipostData.idDoPedido,
+                nCT: file.nCT,
+                UFEnv: file.UFEnv,
+                xMunIni: file.xMunIni,
+                UFFim: file.UFFim,
+                xMunFim: file.xMunFim,
+            };
         }));
-
+    
         cadastrarFaturaComCtes(ctes, valorTotalFatura, transportadoraId, numeroDaFatura);
     };
 

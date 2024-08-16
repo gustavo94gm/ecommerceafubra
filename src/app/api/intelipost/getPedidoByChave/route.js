@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import axios from 'axios';
+import prisma from '@/utils/database';
 
 export async function GET(request) {
     const { searchParams } = new URL(request.url);
@@ -22,6 +23,14 @@ export async function GET(request) {
         const salesOrderNumber = shipmentOrder?.sales_order_number;
 
         if (customerShippingCosts !== null && customerShippingCosts !== undefined) {
+            await prisma.cte.updateMany({
+                where: { chave },
+                data: {
+                    valorPagoCliente: customerShippingCosts,
+                    idDoPedido: salesOrderNumber
+                }
+            });
+
             return NextResponse.json({ 
                 customer_shipping_costs: customerShippingCosts,
                 sales_order_number: salesOrderNumber

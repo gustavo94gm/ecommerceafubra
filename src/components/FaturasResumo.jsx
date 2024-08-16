@@ -4,81 +4,84 @@ import React, { useEffect, useState } from 'react';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
 import axios from 'axios';
+import { Pencil } from 'lucide-react';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover"
+import { Button } from './ui/button';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
 
 const FaturasResumo = () => {
     const [faturas, setFaturas] = useState([]);
     const [selectedFatura, setSelectedFatura] = useState(null);
     const [cteDetails, setCteDetails] = useState([]);
+    const [formData, setFormData] = useState({
+        nCT: '',
+        UFEnv: '',
+        xMunIni: '',
+        UFFim: '',
+        xMunFim: ''
+    });
 
     useEffect(() => {
         const fetchFaturas = async () => {
             try {
                 const response = await axios.get('/api/getCte');
+                console.log('Faturas buscadas:', response.data); // Adicione este console.log
                 setFaturas(response.data);
             } catch (error) {
                 console.error('Erro ao buscar faturas:', error.message);
             }
         };
-
+    
         fetchFaturas();
     }, []);
 
-    const handleFaturaClick = async (fatura) => {
-        setSelectedFatura(fatura);
-        await fetchCteDetails(fatura.ctes);
+    const handleFaturaClick = (cte) => {
+        console.log('Fatura selecionada:', cte);
+        setSelectedFatura(cte);
+        setFormData({
+            nCT: cte.nCT || '',
+            UFEnv: cte.UFEnv || '',
+            xMunIni: cte.xMunIni || '',
+            UFFim: cte.UFFim || '',
+            xMunFim: cte.xMunFim || ''
+        });
+        setCteDetails(cte.ctes || []);
     };
 
-    const fetchVtexOrderDetails = async (orderId) => {
-        try {
-            const response = await axios.get(`/api/vtex?orderId=${orderId}`);
-            const ratesAndBenefitsData = response.data.ratesAndBenefitsData;
-            
-            if (!ratesAndBenefitsData || !ratesAndBenefitsData.rateAndBenefitsIdentifiers) {
-                console.error(`rateAndBenefitsIdentifiers não encontrado para o pedido VTEX com ID ${orderId}`);
-                return 'Descontos não disponíveis';
-            }
-    
-            return ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.name).join(', ');
-        } catch (error) {
-            console.error(`Erro ao buscar detalhes do pedido VTEX para o ID ${orderId}:`, error.message);
-            return 'Erro ao buscar descontos';
-        }
-    };
-
-    const fetchCteDetails = async (ctes) => {
-        const ctesWithShippingCosts = await Promise.all(ctes.map(async (cte) => {
-            try {
-                const shippingResponse = await axios.get(`/api/intelipost/getPedidoByChave?chave=${cte.chave}`);
-                const customerShippingCosts = shippingResponse.data?.customer_shipping_costs;
-                const salesOrderNumber = shippingResponse.data?.sales_order_number;
-                const valorCteTransportadora = cte.valorCteTransportadora;
-                const diferencaValores = customerShippingCosts - (valorCteTransportadora || 0);
-
-                let discounts = '';
-                if (salesOrderNumber && salesOrderNumber.endsWith('-01')) {
-                    discounts = await fetchVtexOrderDetails(salesOrderNumber);
-                }
-
-                return {
-                    ...cte,
-                    customerShippingCosts: customerShippingCosts || 'Não disponível',
-                    diferencaValores,
-                    salesOrderNumber,
-                    discounts
-                };
-            } catch (error) {
-                console.error(`Erro ao buscar custos de envio para a chave ${cte.chave}:`, error.message);
-                return {
-                    ...cte,
-                    customerShippingCosts: 'Erro ao buscar',
-                    diferencaValores: 'Erro ao calcular',
-                    salesOrderNumber: 'Erro ao buscar',
-                    discounts: 'Erro ao buscar descontos'
-                };
-            }
+    const handleInputChange = (e) => {
+        const { id, value } = e.target;
+        setFormData((prevData) => ({
+            ...prevData,
+            [id]: value
         }));
+    };
 
-        setCteDetails(ctesWithShippingCosts);
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        try {
+            const { nCT, UFEnv, xMunIni, UFFim, xMunFim } = formData;
+            console.log('Submitting data:', { nCT, UFEnv, xMunIni, UFFim, xMunFim });
+            console.log('Selected CT-e ID:', selectedFatura.ctes[0].id);
+    
+            const response = await axios.put(`/api/updateCte/putCte/${selectedFatura.ctes[0].id}`, {
+                nCT,
+                UFEnv,
+                xMunIni,
+                UFFim,
+                xMunFim
+            });
+    
+            if (response.status === 200) {
+                fetchFaturas();
+            }
+        } catch (error) {
+            console.error('Erro ao atualizar CT-e no front:', error.message);
+        }
     };
 
     const formatValue = (value) => {
@@ -102,6 +105,17 @@ const FaturasResumo = () => {
         }, 0).toFixed(2);
     };
 
+    const calculateDifference = (valorCte, valorPagoCliente) => {
+        return (valorPagoCliente - valorCte).toFixed(2);
+    };
+
+    const calculateTotalDifference = () => {
+        return cteDetails.reduce((total, cte) => {
+            const difference = calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente);
+            return total + parseFloat(difference);
+        }, 0).toFixed(2);
+    };
+
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
             <title>Faturas</title>
@@ -117,12 +131,10 @@ const FaturasResumo = () => {
                         </DialogTrigger>
                         {selectedFatura && selectedFatura.id === fatura.id && (
                             <DialogContent className='h-[90%] w-[90%]'>
-                                <DialogHeader>
-                                    <DialogTitle>Detalhes da Fatura {fatura.numeroDaFatura}</DialogTitle>
-                                    <DialogDescription>
-                                        Informações detalhadas das CT-e's da fatura.
-                                    </DialogDescription>
-                                </DialogHeader>
+                                <DialogTitle>Detalhes da Fatura {fatura.numeroDaFatura}</DialogTitle>
+                                <DialogDescription>
+                                    Informações detalhadas das CT-e's da fatura.
+                                </DialogDescription>
                                 <Table>
                                     <TableHeader className='bg-gray-50'>
                                         <TableRow>
@@ -135,33 +147,68 @@ const FaturasResumo = () => {
                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Município Inicial</TableCell>
                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>UF Final</TableCell>
                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Município Final</TableCell>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>ID do pedido</TableCell>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Descontos</TableCell>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {cteDetails.map((cte) => (
-                                            <TableRow key={cte.chave}>
+                                            <TableRow key={cte.id}>
                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.chave}</TableCell>
                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{formatValue(cte.valorCteTransportadora)}</TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{formatValue(cte.customerShippingCosts)}</TableCell>
-                                                <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(cte.diferencaValores)}`}>{formatValue(cte.diferencaValores)}</TableCell>
+                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{formatValue(cte.valorPagoCliente)}</TableCell>
+                                                <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(parseFloat(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente)))}`}>
+                                                    {calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente)}
+                                                </TableCell>
                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.nCT}</TableCell>
                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.UFEnv}</TableCell>
                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.xMunIni}</TableCell>
                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.UFFim}</TableCell>
                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.xMunFim}</TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.salesOrderNumber}</TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.discounts}</TableCell>
+                                                <TableCell className='px-6 py-4 whitespace-nowrap'>
+                                                    <Popover>
+                                                        <PopoverTrigger asChild>
+                                                            <button onClick={() => handleFaturaClick(fatura)} className="mt-2 text-blue-500 underline">
+                                                                Ver detalhes
+                                                            </button>
+                                                        </PopoverTrigger>
+                                                        {selectedFatura && selectedFatura.id === fatura.id && (
+                                                            <PopoverContent className='p-4'>
+                                                                <h4 className="text-lg font-semibold">Editar informações do Pedido</h4>
+                                                                <form onSubmit={handleSubmit}>
+                                                                    <div className="mb-4">
+                                                                        <Label htmlFor="nCT">Número CT</Label>
+                                                                        <Input id="nCT" value={formData.nCT} onChange={handleInputChange} />
+                                                                    </div>
+                                                                    <div className="mb-4">
+                                                                        <Label htmlFor="UFEnv">UF de Envio</Label>
+                                                                        <Input id="UFEnv" value={formData.UFEnv} onChange={handleInputChange} />
+                                                                    </div>
+                                                                    <div className="mb-4">
+                                                                        <Label htmlFor="xMunIni">Município de Início</Label>
+                                                                        <Input id="xMunIni" value={formData.xMunIni} onChange={handleInputChange} />
+                                                                    </div>
+                                                                    <div className="mb-4">
+                                                                        <Label htmlFor="UFFim">UF de Fim</Label>
+                                                                        <Input id="UFFim" value={formData.UFFim} onChange={handleInputChange} />
+                                                                    </div>
+                                                                    <div className="mb-4">
+                                                                        <Label htmlFor="xMunFim">Município de Fim</Label>
+                                                                        <Input id="xMunFim" value={formData.xMunFim} onChange={handleInputChange} />
+                                                                    </div>
+                                                                    <Button type="submit" className="btn btn-primary">Salvar</Button>
+                                                                </form>
+                                                            </PopoverContent>
+                                                        )}
+                                                    </Popover>
+                                                </TableCell>
                                             </TableRow>
                                         ))}
                                         <TableRow className="font-bold">
                                             <TableCell className='px-6 py-4 whitespace-nowrap'>Totais</TableCell>
                                             <TableCell className='px-6 py-4 whitespace-nowrap'>{calculateTotal('valorCteTransportadora')}</TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'>{calculateTotal('customerShippingCosts')}</TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'>{calculateTotal('diferencaValores')}</TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
+                                            <TableCell className='px-6 py-4 whitespace-nowrap'>{calculateTotal('valorPagoCliente')}</TableCell>
+                                            <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(parseFloat(calculateTotalDifference()))}`}>
+                                                {calculateTotalDifference()}
+                                            </TableCell>
                                             <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
                                             <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
                                             <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
@@ -170,11 +217,6 @@ const FaturasResumo = () => {
                                         </TableRow>
                                     </TableBody>
                                 </Table>
-                                <DialogFooter>
-                                    <button onClick={() => setSelectedFatura(null)} className="mt-2 text-blue-500 underline">
-                                        Fechar
-                                    </button>
-                                </DialogFooter>
                             </DialogContent>
                         )}
                     </Dialog>
