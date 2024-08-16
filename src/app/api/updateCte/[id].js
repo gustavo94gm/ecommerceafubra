@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
 import prisma from '@/utils/database';
+import { NextResponse } from 'next/server';
 
-export async function PUT(request, { params }) {
-    const { id } = params;
-    const { nCT, UFEnv, xMunIni, UFFim, xMunFim } = await request.json();
+export async function PUT(req, res) { {
+    const { id } = req.query;
+    const { nCT, UFEnv, xMunIni, UFFim, xMunFim } = req.body;
+
+    console.log('Received data:', { id, nCT, UFEnv, xMunIni, UFFim, xMunFim });
 
     try {
         const updatedCte = await prisma.cte.update({
@@ -17,9 +19,11 @@ export async function PUT(request, { params }) {
             }
         });
 
+        console.log('Updated CT-e:', updatedCte);
+
         return NextResponse.json(updatedCte, { status: 200 });
     } catch (error) {
         console.error('Erro ao atualizar CT-e:', error);
         return NextResponse.json({ error: 'Falha ao atualizar o CT-e' }, { status: 500 });
     }
-}
+}}
