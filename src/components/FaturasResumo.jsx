@@ -19,18 +19,14 @@ const FaturasResumo = () => {
     const [selectedFatura, setSelectedFatura] = useState(null);
     const [cteDetails, setCteDetails] = useState([]);
     const [formData, setFormData] = useState({
-        nCT: '',
-        UFEnv: '',
-        xMunIni: '',
-        UFFim: '',
-        xMunFim: ''
+        valorPagoCliente: '',
     });
 
     useEffect(() => {
         const fetchFaturas = async () => {
             try {
                 const response = await axios.get('/api/getCte');
-                console.log('Faturas buscadas:', response.data); // Adicione este console.log
+                console.log('Faturas buscadas:', response.data);
                 setFaturas(response.data);
             } catch (error) {
                 console.error('Erro ao buscar faturas:', error.message);
@@ -44,11 +40,7 @@ const FaturasResumo = () => {
         console.log('Fatura selecionada:', cte);
         setSelectedFatura(cte);
         setFormData({
-            nCT: cte.nCT || '',
-            UFEnv: cte.UFEnv || '',
-            xMunIni: cte.xMunIni || '',
-            UFFim: cte.UFFim || '',
-            xMunFim: cte.xMunFim || ''
+            valorPagoCliente: cte.valorPagoCliente,
         });
         setCteDetails(cte.ctes || []);
     };
@@ -64,25 +56,22 @@ const FaturasResumo = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            const { nCT, UFEnv, xMunIni, UFFim, xMunFim } = formData;
-            console.log('Submitting data:', { nCT, UFEnv, xMunIni, UFFim, xMunFim });
+            const { nCT, valorPagoCliente } = formData;
+            console.log('Submitting data:', { nCT, valorPagoCliente });
             console.log('Selected CT-e ID:', selectedFatura.ctes[0].id);
     
-            const response = await axios.put(`/api/updateCte/putCte/${selectedFatura.ctes[0].id}`, {
-                nCT,
-                UFEnv,
-                xMunIni,
-                UFFim,
-                xMunFim
+            const response = await axios.put(`/api/updateCte`, {
+                id: selectedFatura.ctes[0].id,
+                valorPagoCliente
             });
     
             if (response.status === 200) {
-                fetchFaturas();
+                console.log('CT-e atualizado:', response.data);
             }
         } catch (error) {
             console.error('Erro ao atualizar CT-e no front:', error.message);
         }
-    };
+    };    
 
     const formatValue = (value) => {
         if (typeof value === 'number') {
@@ -115,6 +104,8 @@ const FaturasResumo = () => {
             return total + parseFloat(difference);
         }, 0).toFixed(2);
     };
+
+console.log('Input do valor pago pelo cliente:', formData.valorPagoCliente);
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
@@ -175,24 +166,8 @@ const FaturasResumo = () => {
                                                                 <h4 className="text-lg font-semibold">Editar informações do Pedido</h4>
                                                                 <form onSubmit={handleSubmit}>
                                                                     <div className="mb-4">
-                                                                        <Label htmlFor="nCT">Número CT</Label>
-                                                                        <Input id="nCT" value={formData.nCT} onChange={handleInputChange} />
-                                                                    </div>
-                                                                    <div className="mb-4">
-                                                                        <Label htmlFor="UFEnv">UF de Envio</Label>
-                                                                        <Input id="UFEnv" value={formData.UFEnv} onChange={handleInputChange} />
-                                                                    </div>
-                                                                    <div className="mb-4">
-                                                                        <Label htmlFor="xMunIni">Município de Início</Label>
-                                                                        <Input id="xMunIni" value={formData.xMunIni} onChange={handleInputChange} />
-                                                                    </div>
-                                                                    <div className="mb-4">
-                                                                        <Label htmlFor="UFFim">UF de Fim</Label>
-                                                                        <Input id="UFFim" value={formData.UFFim} onChange={handleInputChange} />
-                                                                    </div>
-                                                                    <div className="mb-4">
-                                                                        <Label htmlFor="xMunFim">Município de Fim</Label>
-                                                                        <Input id="xMunFim" value={formData.xMunFim} onChange={handleInputChange} />
+                                                                        <Label htmlFor="valorPagoC">Valor pago pelo cliente</Label>
+                                                                        <Input id="valorPagoC" value={formData.valorPagoCliente} onChange={handleInputChange} />
                                                                     </div>
                                                                     <Button type="submit" className="btn btn-primary">Salvar</Button>
                                                                 </form>
