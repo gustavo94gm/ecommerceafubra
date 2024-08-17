@@ -154,7 +154,7 @@ const FaturasResumo = () => {
                             <DialogContent className='h-[90%] w-[90%]'>
                                 <DialogTitle>Detalhes da Fatura {fatura.numeroDaFatura}</DialogTitle>
                                 <DialogDescription>
-                                    Informações detalhadas das CT-e's da fatura.
+                                    Informações detalhadas das CT-es da fatura.
                                 </DialogDescription>
                                 <ScrollArea className='w-full rounded-md border'>
                                     <Table>
