@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 
 export async function POST(request) {
   try {
-      const { ctes, valorTotalFatura, transportadoraId, numeroDaFatura } = await request.json();
+      const { ctes, valorTotalFatura, transportadoraId, numeroDaFatura, dataFatura } = await request.json();
 
       const transportadora = await prisma.transportadoras.findUnique({
           where: { id: transportadoraId },
@@ -18,6 +18,7 @@ export async function POST(request) {
               numeroDaFatura,
               valorTotalFatura,
               transportadoraId,
+              dataFatura,
               ctes: {
                   create: ctes,
               },

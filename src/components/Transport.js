@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import JSZip from 'jszip';
 import { Input } from '@/components/ui/input';
+import { format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown, CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from './ui/label';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -22,6 +24,7 @@ import {
 import axios from 'axios';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { Calendar } from '@/components/ui/calendar';
 
 const transportadoras = [
     {
@@ -104,6 +107,9 @@ export default function Transport() {
     const [numeroDaFatura, setNumeroDaFatura] = useState('');
     const [valorTotalFatura, setValorTotalFatura] = useState('');
     const [loading, setLoading] = useState(false);
+    const [dataFatura, setDataFatura] = useState(new Date());
+    const [date, setDate] = React.useState(null);
+    const [openPopover, setOpenPopover] = useState(false);
 
     const handleFileChange = async (event) => {
         const file = event.target.files[0];
@@ -143,12 +149,13 @@ export default function Transport() {
         }
     };
 
-    const cadastrarFaturaComCtes = async (ctes, valorTotalFatura, transportadoraId, numeroDaFatura) => {
+    const cadastrarFaturaComCtes = async (ctes, valorTotalFatura, transportadoraId, numeroDaFatura, dataFatura) => {
         setLoading(true);
         try {
             const response = await axios.post('/api/postChave', {
                 ctes,
                 valorTotalFatura: parseFloat(valorTotalFatura),
+                dataFatura: date,
                 transportadoraId,
                 numeroDaFatura,
             }, {
@@ -189,7 +196,7 @@ export default function Transport() {
     };
 
     const handleSubmit = async () => {
-        if (!value || !numeroDaFatura || !valorTotalFatura || files.length === 0) {
+        if (!value || !numeroDaFatura || !valorTotalFatura || files.length === 0 || !dataFatura) {
             toast.info('Preencha todos os campos corretamente!', {
                 position: "bottom-right",
                 autoClose: 5000,
@@ -203,14 +210,14 @@ export default function Transport() {
             });
             return;
         }
-    
+
         const selectedTransportadora = transportadoras.find(t => t.value === value);
         if (!selectedTransportadora) {
             toast.error('Por favor, selecione uma transportadora.');
             return;
         }
         const transportadoraId = selectedTransportadora.id;
-    
+
         const ctes = await Promise.all(files.map(async (file) => {
             const intelipostData = await fetchIntelipostData(file.chave);
             return {
@@ -225,8 +232,8 @@ export default function Transport() {
                 xMunFim: file.xMunFim,
             };
         }));
-    
-        cadastrarFaturaComCtes(ctes, valorTotalFatura, transportadoraId, numeroDaFatura);
+
+        cadastrarFaturaComCtes(ctes, valorTotalFatura, transportadoraId, numeroDaFatura, dataFatura);
     };
 
     return (
@@ -299,6 +306,35 @@ export default function Transport() {
                                 value={numeroDaFatura}
                                 onChange={(e) => setNumeroDaFatura(e.target.value)}
                             />
+                            <Label className='ml-2'>Data da fatura</Label>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                            "w-full justify-start text-left mb-3",
+                                            !date && "text-muted-foreground"
+                                        )}
+                                    >
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {date ? format(date, "PPP", { locale: ptBR }) : <span>Pick a date</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                    <Calendar
+                                        mode="single"
+                                        value={date}
+                                        onChange={(e) => setDate(e)}
+                                        selected={dataFatura}
+                                        onSelect={(selectedDate) => {
+                                            setDataFatura(selectedDate);
+                                            setDate(selectedDate);
+                                            setOpenPopover(false);
+                                        }}
+                                        locale={ptBR}
+                                    />
+                                </PopoverContent>
+                            </Popover>
                             <Label className='ml-2'>Valor total da fatura</Label>
                             <Input
                                 type='text'

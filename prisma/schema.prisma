@@ -17,12 +17,13 @@ model Transportadoras {
 }
 
 model Fatura {
-  id                     Int             @id @default(autoincrement())
-  numeroDaFatura         String
-  valorTotalFatura       Float
-  transportadora         Transportadoras @relation(fields: [transportadoraId], references: [id])
-  transportadoraId       Int
-  ctes                   Cte[]
+  id               Int             @id @default(autoincrement())
+  numeroDaFatura   String
+  valorTotalFatura Float
+  dataFatura       DateTime
+  transportadora   Transportadoras @relation(fields: [transportadoraId], references: [id])
+  transportadoraId Int
+  ctes             Cte[]
 }
 
 model Cte {

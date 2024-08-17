@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
 import axios from 'axios';
+import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { Pencil } from 'lucide-react';
 import {
     Popover,
@@ -21,6 +22,7 @@ const FaturasResumo = () => {
     const [formData, setFormData] = useState({
         valorPagoCliente: '',
     });
+    const [cteId, setCteId] = useState(null);
 
     useEffect(() => {
         const fetchFaturas = async () => {
@@ -32,9 +34,18 @@ const FaturasResumo = () => {
                 console.error('Erro ao buscar faturas:', error.message);
             }
         };
-    
+
         fetchFaturas();
     }, []);
+
+    console.log('Ct-e que esta sendo editado:', cteId);
+
+    const handleEditClick = (cte) => {
+        setCteId(cte.id);
+        setFormData({
+            valorPagoCliente: cte.valorPagoCliente,
+        });
+    };
 
     const handleFaturaClick = (cte) => {
         console.log('Fatura selecionada:', cte);
@@ -56,22 +67,39 @@ const FaturasResumo = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            const { nCT, valorPagoCliente } = formData;
-            console.log('Submitting data:', { nCT, valorPagoCliente });
-            console.log('Selected CT-e ID:', selectedFatura.ctes[0].id);
-    
+            const { valorPagoCliente } = formData;
+
+            console.log('Atualizando para:', { cteId, valorPagoCliente });
+
             const response = await axios.put(`/api/updateCte`, {
-                id: selectedFatura.ctes[0].id,
-                valorPagoCliente
+                id: cteId,
+                valorPagoCliente: parseFloat(valorPagoCliente)
             });
-    
+
             if (response.status === 200) {
                 console.log('CT-e atualizado:', response.data);
+                setFaturas(prevFaturas => prevFaturas.map(fatura => {
+                    if (fatura.id === selectedFatura.id) {
+                        return {
+                            ...fatura,
+                            ctes: fatura.ctes.map(cte => {
+                                if (cte.id === cteId) {
+                                    return {
+                                        ...cte,
+                                        valorPagoCliente: parseFloat(valorPagoCliente)
+                                    };
+                                }
+                                return cte;
+                            })
+                        };
+                    }
+                    return fatura;
+                }));
             }
         } catch (error) {
             console.error('Erro ao atualizar CT-e no front:', error.message);
         }
-    };    
+    };
 
     const formatValue = (value) => {
         if (typeof value === 'number') {
@@ -105,20 +133,22 @@ const FaturasResumo = () => {
         }, 0).toFixed(2);
     };
 
-console.log('Input do valor pago pelo cliente:', formData.valorPagoCliente);
+    console.log('Input do valor pago pelo cliente:', formData.valorPagoCliente);
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
             <title>Faturas</title>
             {faturas.map((fatura) => (
                 <div key={fatura.id} className="border p-4 rounded shadow">
-                    <h3>Fatura número: {fatura.numeroDaFatura}</h3>
-                    <h3>Transportadora: {fatura.transportadora.nome}</h3>
+                    <p className="leading-7">Fatura número: {fatura.numeroDaFatura}</p>
+                    <p className="leading-7">Transportadora: {fatura.transportadora.nome}</p>
+                    <p className="leading-7">Valor total da fatura: {fatura.valorTotalFatura}</p>
+                    <p className="leading-7">Data da fatura: {new Date(fatura.dataFatura).toLocaleDateString('pt-BR')}</p>
                     <Dialog>
                         <DialogTrigger asChild>
-                            <button onClick={() => handleFaturaClick(fatura)} className="mt-2 text-blue-500 underline">
-                                Ver detalhes
-                            </button>
+                            <Button onClick={() => handleFaturaClick(fatura)} className="mt-2">
+                                <p className='leading-7'>Ver detalhes</p>
+                            </Button>
                         </DialogTrigger>
                         {selectedFatura && selectedFatura.id === fatura.id && (
                             <DialogContent className='h-[90%] w-[90%]'>
@@ -126,72 +156,77 @@ console.log('Input do valor pago pelo cliente:', formData.valorPagoCliente);
                                 <DialogDescription>
                                     Informações detalhadas das CT-e's da fatura.
                                 </DialogDescription>
-                                <Table>
-                                    <TableHeader className='bg-gray-50'>
-                                        <TableRow>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Chave de acesso NF-e</TableCell>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Valor CT-e</TableCell>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Valor pago pelo cliente</TableCell>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Diferença entre valores pagos</TableCell>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Número CT-e</TableCell>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>UF de Envio</TableCell>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Município Inicial</TableCell>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>UF Final</TableCell>
-                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Município Final</TableCell>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {cteDetails.map((cte) => (
-                                            <TableRow key={cte.id}>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.chave}</TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{formatValue(cte.valorCteTransportadora)}</TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{formatValue(cte.valorPagoCliente)}</TableCell>
-                                                <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(parseFloat(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente)))}`}>
-                                                    {calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente)}
-                                                </TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.nCT}</TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.UFEnv}</TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.xMunIni}</TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.UFFim}</TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.xMunFim}</TableCell>
-                                                <TableCell className='px-6 py-4 whitespace-nowrap'>
-                                                    <Popover>
-                                                        <PopoverTrigger asChild>
-                                                            <button onClick={() => handleFaturaClick(fatura)} className="mt-2 text-blue-500 underline">
-                                                                Ver detalhes
-                                                            </button>
-                                                        </PopoverTrigger>
-                                                        {selectedFatura && selectedFatura.id === fatura.id && (
-                                                            <PopoverContent className='p-4'>
-                                                                <h4 className="text-lg font-semibold">Editar informações do Pedido</h4>
-                                                                <form onSubmit={handleSubmit}>
-                                                                    <div className="mb-4">
-                                                                        <Label htmlFor="valorPagoC">Valor pago pelo cliente</Label>
-                                                                        <Input id="valorPagoC" value={formData.valorPagoCliente} onChange={handleInputChange} />
-                                                                    </div>
-                                                                    <Button type="submit" className="btn btn-primary">Salvar</Button>
-                                                                </form>
-                                                            </PopoverContent>
-                                                        )}
-                                                    </Popover>
-                                                </TableCell>
+                                <ScrollArea className='w-full rounded-md border'>
+                                    <Table>
+                                        <TableHeader className='bg-gray-50'>
+                                            <TableRow>
+                                                <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Chave de acesso NF-e</TableCell>
+                                                <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Valor CT-e</TableCell>
+                                                <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Valor pago pelo cliente</TableCell>
+                                                <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Diferença entre valores pagos</TableCell>
+                                                <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Número CT-e</TableCell>
+                                                <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>ID do pedido</TableCell>
+                                                <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>UF de Envio</TableCell>
+                                                <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Município Inicial</TableCell>
+                                                <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>UF Final</TableCell>
+                                                <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Município Final</TableCell>
                                             </TableRow>
-                                        ))}
-                                        <TableRow className="font-bold">
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'>Totais</TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'>{calculateTotal('valorCteTransportadora')}</TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'>{calculateTotal('valorPagoCliente')}</TableCell>
-                                            <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(parseFloat(calculateTotalDifference()))}`}>
-                                                {calculateTotalDifference()}
-                                            </TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
-                                            <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
-                                        </TableRow>
-                                    </TableBody>
-                                </Table>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {cteDetails.map((cte) => (
+                                                <TableRow key={cte.id}>
+                                                    <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.chave}</TableCell>
+                                                    <TableCell className='px-6 py-4 whitespace-nowrap'>{formatValue(cte.valorCteTransportadora)}</TableCell>
+                                                    <TableCell className='px-6 py-4 whitespace-nowrap'>{formatValue(cte.valorPagoCliente)}</TableCell>
+                                                    <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(parseFloat(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente)))}`}>
+                                                        {calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente)}
+                                                    </TableCell>
+                                                    <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.nCT}</TableCell>
+                                                    <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.idDoPedido}</TableCell>
+                                                    <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.UFEnv}</TableCell>
+                                                    <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.xMunIni}</TableCell>
+                                                    <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.UFFim}</TableCell>
+                                                    <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.xMunFim}</TableCell>
+                                                    <TableCell className='px-6 py-4 whitespace-nowrap'>
+                                                        <Popover>
+                                                            <PopoverTrigger asChild>
+                                                                <button onClick={() => handleEditClick(cte)} className="mt-2 text-blue-500 underline">
+                                                                    <Pencil />
+                                                                </button>
+                                                            </PopoverTrigger>
+                                                            {selectedFatura && selectedFatura.id === fatura.id && cteId === cte.id && (
+                                                                <PopoverContent className='p-4'>
+                                                                    <h4 className="text-lg font-semibold">Editar informações do Pedido</h4>
+                                                                    <form onSubmit={handleSubmit} className='mt-3'>
+                                                                        <div className="mb-4">
+                                                                            <Label htmlFor="valorPagoCliente">Valor pago pelo cliente</Label>
+                                                                            <Input id="valorPagoCliente" value={formData.valorPagoCliente || ''} onChange={handleInputChange} />
+                                                                        </div>
+                                                                        <Button type="submit" className="btn btn-primary">Salvar</Button>
+                                                                    </form>
+                                                                </PopoverContent>
+                                                            )}
+                                                        </Popover>
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                            <TableRow className="font-bold">
+                                                <TableCell className='px-6 py-4 whitespace-nowrap'>Totais</TableCell>
+                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{calculateTotal('valorCteTransportadora')}</TableCell>
+                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{calculateTotal('valorPagoCliente')}</TableCell>
+                                                <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(parseFloat(calculateTotalDifference()))}`}>
+                                                    {calculateTotalDifference()}
+                                                </TableCell>
+                                                <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
+                                                <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
+                                                <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
+                                                <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
+                                                <TableCell className='px-6 py-4 whitespace-nowrap'></TableCell>
+                                            </TableRow>
+                                        </TableBody>
+                                    </Table>
+                                    <ScrollBar orientation="horizontal" />
+                                </ScrollArea>
                             </DialogContent>
                         )}
                     </Dialog>

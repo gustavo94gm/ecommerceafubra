@@ -34,7 +34,7 @@ export default function Sidebar() {
                                 <Button className='mt-5'>Página Inicial</Button>
                             </Link>
                             <Link
-                                href=""
+                                href="/dashboard"
                             >
                                 <Button className='mt-5'>Dashbord</Button>
                             </Link>
