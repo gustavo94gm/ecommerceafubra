@@ -11,13 +11,13 @@ import {
     SheetTrigger,
 } from "@/components/ui/sheet"
 import Link from 'next/link';
-import { Menu } from 'lucide-react';
+import { Menu, LayoutDashboard, Wallet, House } from 'lucide-react';
 
 export default function Sidebar() {
     const SHEET_SIDES = ["left"]
 
     return (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="gap-2">
             {SHEET_SIDES.map((side) => (
                 <Sheet key={side}>
                     <SheetTrigger asChild>
@@ -27,21 +27,21 @@ export default function Sidebar() {
                         <SheetHeader>
                             <SheetTitle>Navegue pelas páginas</SheetTitle>
                         </SheetHeader>
-                        <div className='flex gap-4'>
+                        <div className='grid grid-cols-2 gap-1'>
                             <Link
                                 href="/"
                             >
-                                <Button className='mt-5'>Página Inicial</Button>
+                                <Button className='mt-5'><House size={25} className="mr-2" />Página Inicial</Button>
                             </Link>
                             <Link
                                 href="/dashboard"
                             >
-                                <Button className='mt-5'>Dashbord</Button>
+                                <Button className='mt-5'><LayoutDashboard size={25} className="mr-2" /> Dashbord</Button>
                             </Link>
                             <Link
                                 href="/faturas"
                             >
-                                <Button className='mt-5'>Faturas</Button>
+                                <Button className='mt-3'><Wallet size={25} className="mr-2" /> Faturas</Button>
                             </Link>
                         </div>
                     </SheetContent>

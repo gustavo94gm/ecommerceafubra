@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-const http = require("https");
+const https = require("https");
 
 export async function GET(request) {
     const { searchParams } = new URL(request.url);
@@ -7,18 +7,32 @@ export async function GET(request) {
     const options = {
         method: "GET",
         hostname: "lojasafubra.vtexcommercestable.com.br",
-        port: null,
         path: `/api/oms/pvt/orders/${orderId}`,
         headers: {
             "Accept": "application/json",
-            "Content-Type": "application/json",
             "X-VTEX-API-AppKey": process.env.VTEX_API_APPKEY,
             "X-VTEX-API-AppToken": process.env.VTEX_API_APPTOKEN
         }
     };
 
+    try {
+        const response = await makeHttpsRequest(options);
+        const jsonResponse = JSON.parse(response);
+
+        const shippingTotal = jsonResponse.totals.find(total => total.id === 'Shipping');
+        const freightValue = shippingTotal ? shippingTotal.value / 100 : 0;
+        const creationDate = jsonResponse.creationDate;
+
+        return NextResponse.json({ freightValue, orderId, creationDate }, { status: 200 });
+    } catch (error) {
+        console.error('Error fetching VTEX order:', error.message);
+        return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 });
+    }
+}
+
+function makeHttpsRequest(options) {
     return new Promise((resolve, reject) => {
-        const req = http.request(options, (res) => {
+        const req = https.request(options, (res) => {
             const chunks = [];
 
             res.on("data", (chunk) => {
@@ -26,13 +40,12 @@ export async function GET(request) {
             });
 
             res.on("end", () => {
-                const body = Buffer.concat(chunks).toString();
-                resolve(NextResponse.json(JSON.parse(body), { status: res.statusCode }));
+                resolve(Buffer.concat(chunks).toString());
             });
         });
 
         req.on("error", (e) => {
-            reject(NextResponse.json({ error: e.message }, { status: 500 }));
+            reject(e);
         });
 
         req.end();

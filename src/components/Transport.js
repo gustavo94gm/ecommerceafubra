@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
-import { Check, ChevronsUpDown, CalendarIcon } from "lucide-react";
+import { Check, ChevronsUpDown, CalendarIcon, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Label } from './ui/label';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
@@ -26,7 +26,7 @@ import { toast, ToastContainer, Slide } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { Calendar } from '@/components/ui/calendar';
 
-const transportadoras = [
+export const transportadoras = [
     {
         id: 1,
         value: "bauer_express",
@@ -141,11 +141,45 @@ export default function Transport() {
     const fetchIntelipostData = async (chave) => {
         try {
             const response = await axios.get(`/api/intelipost/getPedidoByChave?chave=${chave}`);
-            const { customer_shipping_costs, sales_order_number } = response.data;
-            return { valorPagoCliente: customer_shipping_costs, idDoPedido: sales_order_number };
+            const { sales_order_number: idDoPedido } = response.data;
+
+            if (idDoPedido) {
+                if (idDoPedido.endsWith('-01')) {
+                    return await fetchVtexOrder(idDoPedido);
+                } else {
+                    return await fetchAnyMarketOrder(idDoPedido);
+                }
+            } else {
+                throw new Error('ID do pedido não encontrado na Intelipost.');
+            }
         } catch (error) {
             console.error(`Erro ao buscar dados da Intelipost para a chave ${chave}:`, error.message);
             return { valorPagoCliente: 'Erro ao buscar', idDoPedido: 'Erro ao buscar' };
+        }
+    };
+
+    const fetchAnyMarketOrder = async (idDoPedido) => {
+        try {
+            const response = await axios.get(`/api/anymarket/getOrdersById?marketplaceId=${idDoPedido}`);
+            const { freight, createdAt } = response.data;
+            return { valorPagoCliente: freight, idDoPedido: idDoPedido, freight, dataDoPedido: createdAt };
+        } catch (error) {
+            console.error(`Erro ao buscar dados da AnyMarket para o pedido ${idDoPedido}:`, error.message);
+            return { valorPagoCliente: 'Erro ao buscar', idDoPedido: 'Erro ao buscar', freight: null, dataDoPedido: 'Erro ao buscar' };
+        }
+    };
+
+    const fetchVtexOrder = async (idDoPedido) => {
+        try {
+            const response = await axios.get(`/api/vtex?orderId=${idDoPedido}`);
+            const { freightValue, orderId, creationDate } = response.data;
+            if (freightValue) {
+                return { valorPagoCliente: freightValue, idDoPedido: orderId, freight: freightValue, dataDoPedido: creationDate };
+            }
+            throw new Error('Freight value not found in the response');
+        } catch (error) {
+            console.error(`Erro ao buscar dados da VTEX para o pedido ${idDoPedido}:`, error.message);
+            return { valorPagoCliente: 'Erro ao buscar', idDoPedido: 'Erro ao buscar', freight: null, dataDoPedido: 'Erro ao buscar' };
         }
     };
 
@@ -225,6 +259,7 @@ export default function Transport() {
                 valorCteTransportadora: parseFloat(file.valorCteTransportadora),
                 valorPagoCliente: intelipostData.valorPagoCliente,
                 idDoPedido: intelipostData.idDoPedido,
+                dataDoPedido: intelipostData.dataDoPedido,
                 nCT: file.nCT,
                 UFEnv: file.UFEnv,
                 xMunIni: file.xMunIni,
@@ -317,7 +352,7 @@ export default function Transport() {
                                         )}
                                     >
                                         <CalendarIcon className="mr-2 h-4 w-4" />
-                                        {date ? format(date, "PPP", { locale: ptBR }) : <span>Pick a date</span>}
+                                        {date ? format(date, "PPP", { locale: ptBR }) : <span>Selecione a data</span>}
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent className="w-auto p-0">
@@ -349,7 +384,7 @@ export default function Transport() {
                     </div>
                     <DialogFooter>
                         <Button type="submit" onClick={handleSubmit} disabled={loading}>
-                            {loading ? 'Carregando...' : 'Salvar'}
+                            {loading ? 'Carregando...' : <Save size={25} className="mr-2" />} Salvar
                         </Button>
                     </DialogFooter>
                 </DialogContent>

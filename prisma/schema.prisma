@@ -32,6 +32,7 @@ model Cte {
   valorCteTransportadora Float
   valorPagoCliente       Float?
   idDoPedido             String?
+  dataDoPedido           DateTime?
   nCT                    String
   UFEnv                  String
   xMunIni                String

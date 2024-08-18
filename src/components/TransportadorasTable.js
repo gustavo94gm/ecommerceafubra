@@ -2,58 +2,27 @@ import React, { useEffect, useState } from 'react';
 import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
 import axios from 'axios';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
+import { transportadoras } from './Transport';
 
 const TransportadorasTable = () => {
-    const [ctes, setCtes] = useState([]);
+    const [faturas, setFaturas] = useState([]);
 
     useEffect(() => {
-        const fetchCtes = async () => {
+        const fetchFaturas = async () => {
             try {
-                const response = await axios.get('/api/getFaturas');
-                const ctesData = response.data;
-
-                const ctesWithShippingCosts = await Promise.all(ctesData.map(async (cte) => {
-                    try {
-                        const shippingResponse = await axios.get(`/api/intelipost/getPedidoByChave?chave=${cte.chave}`);
-                        const customerShippingCosts = shippingResponse.data?.customer_shipping_costs;
-                        const salesOrderNumber = shippingResponse.data?.sales_order_number;
-                        const valorCteTransportadora = cte.valorCteTransportadora;
-                        const diferencaValores = customerShippingCosts - (valorCteTransportadora || 0);
-                        return {
-                            ...cte,
-                            customerShippingCosts: customerShippingCosts || 'Não disponível',
-                            diferencaValores,
-                            salesOrderNumber,
-                            transportadora: cte.fatura.transportadora.nome,
-                            numeroDaFatura: cte.fatura.numeroDaFatura,
-                            valorTotalFatura: cte.fatura.valorTotalFatura
-                        };
-                    } catch (error) {
-                        console.error(`Erro ao buscar custos de envio para a chave ${cte.chave}:`, error.message);
-                        return {
-                            ...cte,
-                            customerShippingCosts: 'Erro ao buscar',
-                            diferencaValores: 'Erro ao calcular',
-                            salesOrderNumber: 'Erro ao buscar',
-                            transportadora: 'Erro ao buscar',
-                            numeroDaFatura: 'Erro ao buscar',
-                            valorTotalFatura: 'Erro ao buscar'
-                        };
-                    }
-                }));
-
-                setCtes(ctesWithShippingCosts);
+                const response = await axios.get('/api/getCte');
+                setFaturas(response.data);
             } catch (error) {
-                console.error('Erro ao buscar CTEs:', error.message);
+                console.error('Erro ao buscar faturas:', error.message);
             }
         };
 
-        fetchCtes();
+        fetchFaturas();
     }, []);
 
     const formatValue = (value) => {
         if (typeof value === 'number') {
-            return value.toFixed(2);
+            return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
         return value;
     };
@@ -65,8 +34,19 @@ const TransportadorasTable = () => {
         return '';
     };
 
+    const calculateDifference = (valorCte, valorPagoCliente) => {
+        return valorPagoCliente - valorCte;
+    };
+
+    const getTransportadoraLabel = (value) => {
+        const transportadora = transportadoras.find(t => t.value === value);
+        return transportadora ? transportadora.label : value;
+    };
+
+console.log('Valor pago pelo cliente:', faturas[0]?.ctes[0]?.valorPagoCliente);
+
     return (
-        <div className="overflow-x-auto p-10">
+        <div className="p-10">
             <ScrollArea className='w-full rounded-md border'>
                 <Table className="min-w-full divide-y divide-gray-200">
                     <TableHeader className="bg-gray-50">
@@ -88,22 +68,27 @@ const TransportadorasTable = () => {
                         </TableRow>
                     </TableHeader>
                     <TableBody className="bg-white divide-y divide-gray-200">
-                        {ctes.map((cte) => (
-                            <TableRow key={cte.id}>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.numeroDaFatura}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.chave}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorTotalFatura)}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorCteTransportadora)}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.customerShippingCosts)}</TableCell>
-                                <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(cte.diferencaValores)}`}>{formatValue(cte.diferencaValores)}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.transportadora}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.salesOrderNumber}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.nCT}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFEnv}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.xMunIni}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFFim}</TableCell>
-                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.xMunFim}</TableCell>
-                            </TableRow>
+                        {faturas.map((fatura) => (
+                            fatura.ctes.map((cte) => (
+                                <TableRow key={cte.id}>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{fatura.numeroDaFatura}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.chave}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(fatura.valorTotalFatura)}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorCteTransportadora)}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorPagoCliente)}</TableCell>
+                                    <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente))}`}>
+                                        {formatValue(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente))}
+                                    </TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{getTransportadoraLabel(fatura.transportadora.nome)}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.idDoPedido}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.nCT}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFEnv}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.xMunIni}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFFim}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.xMunFim}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">{new Date(cte.dataDoPedido).toLocaleDateString('pt-BR')}</TableCell>
+                                </TableRow>
+                            ))
                         ))}
                     </TableBody>
                 </Table>
