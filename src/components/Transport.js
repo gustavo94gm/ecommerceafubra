@@ -173,13 +173,20 @@ export default function Transport() {
         try {
             const response = await axios.get(`/api/vtex?orderId=${idDoPedido}`);
             const { freightValue, orderId, creationDate } = response.data;
-            if (freightValue) {
-                return { valorPagoCliente: freightValue, idDoPedido: orderId, freight: freightValue, dataDoPedido: creationDate };
-            }
-            throw new Error('Freight value not found in the response');
+            return {
+                valorPagoCliente: freightValue || 0,
+                idDoPedido: orderId,
+                freight: freightValue || 0,
+                dataDoPedido: creationDate
+            };
         } catch (error) {
             console.error(`Erro ao buscar dados da VTEX para o pedido ${idDoPedido}:`, error.message);
-            return { valorPagoCliente: 'Erro ao buscar', idDoPedido: 'Erro ao buscar', freight: null, dataDoPedido: 'Erro ao buscar' };
+            return {
+                valorPagoCliente: 0,
+                idDoPedido: 'Erro ao buscar',
+                freight: 0,
+                dataDoPedido: 'Erro ao buscar'
+            };
         }
     };
 

@@ -6,6 +6,7 @@ import { transportadoras } from './Transport';
 
 const TransportadorasTable = () => {
     const [faturas, setFaturas] = useState([]);
+    const [benefitNames, setBenefitNames] = useState({});
 
     useEffect(() => {
         const fetchFaturas = async () => {
@@ -19,6 +20,28 @@ const TransportadorasTable = () => {
 
         fetchFaturas();
     }, []);
+
+    useEffect(() => {
+        const fetchBenefitNames = async (orderId) => {
+            if (!orderId.endsWith('-01')) {
+                return;
+            }
+    
+            try {
+                const response = await axios.get(`/api/vtex/getDiscontos?orderId=${orderId}`);
+                setBenefitNames(prev => ({ ...prev, [orderId]: response.data.names || '' }));
+            } catch (error) {
+                console.error('Erro ao buscar benefícios:', error.message);
+                setBenefitNames(prev => ({ ...prev, [orderId]: '' }));
+            }
+        };
+    
+        faturas.forEach(fatura => {
+            fatura.ctes.forEach(cte => {
+                fetchBenefitNames(cte.idDoPedido);
+            });
+        });
+    }, [faturas]);
 
     const formatValue = (value) => {
         if (typeof value === 'number') {
@@ -43,8 +66,6 @@ const TransportadorasTable = () => {
         return transportadora ? transportadora.label : value;
     };
 
-console.log('Valor pago pelo cliente:', faturas[0]?.ctes[0]?.valorPagoCliente);
-
     return (
         <div className="p-10">
             <ScrollArea className='w-full rounded-md border'>
@@ -59,6 +80,7 @@ console.log('Valor pago pelo cliente:', faturas[0]?.ctes[0]?.valorPagoCliente);
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Diferença entre valores pagos</TableCell>
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transportadora</TableCell>
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID do pedido</TableCell>
+                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descontos</TableCell>
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Número CT-e</TableCell>
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">UF de envio</TableCell>
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Município Inicial</TableCell>
@@ -81,6 +103,9 @@ console.log('Valor pago pelo cliente:', faturas[0]?.ctes[0]?.valorPagoCliente);
                                     </TableCell>
                                     <TableCell className="px-6 py-4 whitespace-nowrap">{getTransportadoraLabel(fatura.transportadora.nome)}</TableCell>
                                     <TableCell className="px-6 py-4 whitespace-nowrap">{cte.idDoPedido}</TableCell>
+                                    <TableCell className="px-6 py-4 whitespace-nowrap">
+                                        {benefitNames[cte.idDoPedido] || ''}
+                                    </TableCell>
                                     <TableCell className="px-6 py-4 whitespace-nowrap">{cte.nCT}</TableCell>
                                     <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFEnv}</TableCell>
                                     <TableCell className="px-6 py-4 whitespace-nowrap">{cte.xMunIni}</TableCell>
