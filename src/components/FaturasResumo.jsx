@@ -233,7 +233,7 @@ const FaturasResumo = () => {
                                                             <Popover>
                                                                 <PopoverTrigger asChild>
                                                                     <button onClick={() => handleEditClick(cte)} className="mt-2 text-blue-500 underline">
-                                                                        <Pencil />
+                                                                        <Pencil className='text-green-700' />
                                                                     </button>
                                                                 </PopoverTrigger>
                                                                 {selectedFatura && selectedFatura.id === fatura.id && cteId === cte.id && (

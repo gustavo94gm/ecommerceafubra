@@ -122,7 +122,7 @@ export default function Transport() {
                     const content = await zipEntry.async("text");
                     const parser = new DOMParser();
                     const xmlDoc = parser.parseFromString(content, "application/xml");
-                    const chave = xmlDoc.getElementsByTagName("chave")[0].textContent;
+                    const chave = xmlDoc.getElementsByTagName("chave")[0]?.textContent || xmlDoc.getElementsByTagName("chCTe")[0]?.textContent;
                     const valorCteTransportadora = parseFloat(xmlDoc.getElementsByTagName("vRec")[0].textContent);
                     const nCT = xmlDoc.getElementsByTagName("nCT")[0].textContent;
                     const UFEnv = xmlDoc.getElementsByTagName("UFEnv")[0].textContent;
