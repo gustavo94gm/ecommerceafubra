@@ -41,8 +41,6 @@ const FaturasResumo = () => {
         fetchFaturas();
     }, []);
 
-    console.log('Ct-e que esta sendo editado:', cteId);
-
     const handleEditClick = (cte) => {
         setCteId(cte.id);
         setFormData({
@@ -188,8 +186,6 @@ const FaturasResumo = () => {
 
     const sortedFaturas = [...faturas].sort((a, b) => new Date(b.dataFatura) - new Date(a.dataFatura));
     const groupedFaturas = groupFaturasByMonth(sortedFaturas);
-
-    console.log('Input do valor pago pelo cliente:', formData.valorPagoCliente);
 
     return (
         <>
