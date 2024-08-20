@@ -3,10 +3,15 @@ import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components
 import axios from 'axios';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { transportadoras } from './Transport';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
+import { Filter } from 'lucide-react';
 
 const TransportadorasTable = () => {
     const [faturas, setFaturas] = useState([]);
     const [benefitNames, setBenefitNames] = useState({});
+    const [filter, setFilter] = useState(null);
+    const [sortOrder, setSortOrder] = useState(null);
 
     useEffect(() => {
         const fetchFaturas = async () => {
@@ -23,10 +28,10 @@ const TransportadorasTable = () => {
 
     useEffect(() => {
         const fetchBenefitNames = async (orderId) => {
-            if (!orderId.endsWith('-01')) {
+            if (!orderId || !orderId.endsWith('-01')) {
                 return;
             }
-    
+
             try {
                 const response = await axios.get(`/api/vtex/getDiscontos?orderId=${orderId}`);
                 setBenefitNames(prev => ({ ...prev, [orderId]: response.data.names || '' }));
@@ -35,7 +40,7 @@ const TransportadorasTable = () => {
                 setBenefitNames(prev => ({ ...prev, [orderId]: '' }));
             }
         };
-    
+
         faturas.forEach(fatura => {
             fatura.ctes.forEach(cte => {
                 fetchBenefitNames(cte.idDoPedido);
@@ -66,6 +71,41 @@ const TransportadorasTable = () => {
         return transportadora ? transportadora.label : value;
     };
 
+    const handleFilterChange = (newFilter) => {
+        setFilter(newFilter);
+    };
+
+    const handleSortOrderChange = (order) => {
+        setSortOrder(order);
+    };
+
+    let allCtes = [];
+    faturas.forEach(fatura => {
+        fatura.ctes.forEach(cte => {
+            allCtes.push({ ...cte, fatura });
+        });
+    });
+
+    if (filter) {
+        allCtes = allCtes.filter(cte => {
+            const difference = calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente);
+            return filter === 'positive' ? difference > 0 : difference < 0;
+        });
+    }
+
+    if (sortOrder) {
+        allCtes.sort((a, b) => {
+            const differenceA = calculateDifference(a.valorCteTransportadora, a.valorPagoCliente);
+            const differenceB = calculateDifference(b.valorCteTransportadora, b.valorPagoCliente);
+            if (sortOrder === 'asc') {
+                return differenceA - differenceB;
+            } else if (sortOrder === 'desc') {
+                return differenceB - differenceA;
+            }
+            return 0;
+        });
+    }
+
     return (
         <div className="p-10">
             <ScrollArea className='w-full rounded-md border'>
@@ -77,43 +117,59 @@ const TransportadorasTable = () => {
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor Total da fatura</TableCell>
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor CTE</TableCell>
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor pago pelo cliente</TableCell>
-                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Diferença entre valores pagos</TableCell>
+                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                Diferença entre valores pagos
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="ghost" size="sm" className="">
+                                            <Filter className="w-4 h-4" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent>
+                                        <div className="p-2 flex flex-col gap-1">
+                                            <Button variant="outline" onClick={() => handleFilterChange(null)}>Todos</Button>
+                                            <Button variant="outline" onClick={() => handleFilterChange('positive')}>Positivos</Button>
+                                            <Button variant="outline" onClick={() => handleFilterChange('negative')}>Negativos</Button>
+                                            <Button variant="outline" onClick={() => handleSortOrderChange('asc')}>Menor para Maior</Button>
+                                            <Button variant="outline" onClick={() => handleSortOrderChange('desc')}>Maior para Menor</Button>
+                                        </div>
+                                    </PopoverContent>
+                                </Popover>
+                            </TableCell>
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transportadora</TableCell>
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID do pedido</TableCell>
-                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descontos</TableCell>
+                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Benefícios</TableCell>
                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Número CT-e</TableCell>
-                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">UF de envio</TableCell>
-                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Município Inicial</TableCell>
-                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">UF Final</TableCell>
-                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Município Final</TableCell>
-                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data do pedido</TableCell>
+                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">UF de Envio</TableCell>
+                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Município de Início</TableCell>
+                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">UF de Fim</TableCell>
+                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Município de Fim</TableCell>
+                            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data do Pedido</TableCell>
                         </TableRow>
                     </TableHeader>
                     <TableBody className="bg-white divide-y divide-gray-200">
-                        {faturas.map((fatura) => (
-                            fatura.ctes.map((cte) => (
-                                <TableRow key={cte.id}>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{fatura.numeroDaFatura}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.chave}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(fatura.valorTotalFatura)}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorCteTransportadora)}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorPagoCliente)}</TableCell>
-                                    <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente))}`}>
-                                        {formatValue(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente))}
-                                    </TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{getTransportadoraLabel(fatura.transportadora.nome)}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.idDoPedido}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">
-                                        {benefitNames[cte.idDoPedido] || ''}
-                                    </TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.nCT}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFEnv}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.xMunIni}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFFim}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{cte.xMunFim}</TableCell>
-                                    <TableCell className="px-6 py-4 whitespace-nowrap">{new Date(cte.dataDoPedido).toLocaleDateString('pt-BR')}</TableCell>
-                                </TableRow>
-                            ))
+                        {allCtes.map((cte) => (
+                            <TableRow key={cte.id}>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.fatura.numeroDaFatura}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.chave}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.fatura.valorTotalFatura)}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorCteTransportadora)}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorPagoCliente)}</TableCell>
+                                <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente))}`}>
+                                    {formatValue(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente))}
+                                </TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{getTransportadoraLabel(cte.fatura.transportadora.nome)}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.idDoPedido}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">
+                                    {benefitNames[cte.idDoPedido] || ''}
+                                </TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.nCT}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFEnv}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.xMunIni}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFFim}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.xMunFim}</TableCell>
+                                <TableCell className="px-6 py-4 whitespace-nowrap">{new Date(cte.dataDoPedido).toLocaleDateString('pt-BR')}</TableCell>
+                            </TableRow>
                         ))}
                     </TableBody>
                 </Table>

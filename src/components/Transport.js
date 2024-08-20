@@ -259,6 +259,8 @@ export default function Transport() {
         }
         const transportadoraId = selectedTransportadora.id;
 
+        const valorTotalFaturaNumerico = parseFloat(valorTotalFatura.replace(',', '.'));
+
         const ctes = await Promise.all(files.map(async (file) => {
             const intelipostData = await fetchIntelipostData(file.chave);
             return {
@@ -275,7 +277,7 @@ export default function Transport() {
             };
         }));
 
-        cadastrarFaturaComCtes(ctes, valorTotalFatura, transportadoraId, numeroDaFatura, dataFatura);
+        cadastrarFaturaComCtes(ctes, valorTotalFaturaNumerico, transportadoraId, numeroDaFatura, valorTotalFaturaNumerico);
     };
 
     return (
@@ -383,7 +385,7 @@ export default function Transport() {
                                 placeholder='Valor total da fatura'
                                 className='mb-6'
                                 value={valorTotalFatura}
-                                onChange={(e) => setValorTotalFatura(parseFloat(e.target.value))}
+                                onChange={(e) => setValorTotalFatura(e.target.value)}
                             />
                             <Label className='ml-2'>Arquivo .zip contendo os arquivos XML</Label>
                             <Input type='file' accept='.zip' multiple={false} onChange={handleFileChange} />
