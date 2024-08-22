@@ -1,110 +1,107 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
 import axios from 'axios';
+import useSWR from 'swr';
 import { ScrollArea, ScrollBar } from './ui/scroll-area';
 import { transportadoras } from './Transport';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Filter } from 'lucide-react';
+import memoize from 'memoizee';
+
+const fetcher = url => axios.get(url).then(res => res.data);
+// const fetchDiscounts = memoize(async (orderIds) => {
+//     const responses = await Promise.all(orderIds.map(orderId => axios.get(`/api/vtex/getDiscontos?orderId=${orderId}`)));
+//     return responses.reduce((acc, response, index) => {
+//         acc[orderIds[index]] = response.data.names || '';
+//         return acc;
+//     }, {});
+// }, { promise: true });
 
 const TransportadorasTable = () => {
-    const [faturas, setFaturas] = useState([]);
+    const { data: faturas, error } = useSWR('/api/getCte', fetcher);
     const [benefitNames, setBenefitNames] = useState({});
     const [filter, setFilter] = useState(null);
     const [sortOrder, setSortOrder] = useState(null);
 
-    useEffect(() => {
-        const fetchFaturas = async () => {
-            try {
-                const response = await axios.get('/api/getCte');
-                setFaturas(response.data);
-            } catch (error) {
-                console.error('Erro ao buscar faturas:', error.message);
-            }
-        };
+    // const { data: benefitData } = useSWR(
+    //     faturas ? faturas.flatMap(fatura => fatura.ctes.map(cte => cte.idDoPedido)).filter(orderId => orderId && orderId.endsWith('-01')) : null,
+    //     fetchDiscounts,
+    //     { revalidateOnFocus: false }
+    // );
 
-        fetchFaturas();
-    }, []);
+    // useEffect(() => {
+    //     if (benefitData) {
+    //         setBenefitNames(benefitData);
+    //     }
+    // }, [benefitData]);
 
-    useEffect(() => {
-        const fetchBenefitNames = async (orderId) => {
-            if (!orderId || !orderId.endsWith('-01')) {
-                return;
-            }
-
-            try {
-                const response = await axios.get(`/api/vtex/getDiscontos?orderId=${orderId}`);
-                setBenefitNames(prev => ({ ...prev, [orderId]: response.data.names || '' }));
-            } catch (error) {
-                console.error('Erro ao buscar benefícios:', error.message);
-                setBenefitNames(prev => ({ ...prev, [orderId]: '' }));
-            }
-        };
-
-        faturas.forEach(fatura => {
-            fatura.ctes.forEach(cte => {
-                fetchBenefitNames(cte.idDoPedido);
-            });
-        });
-    }, [faturas]);
-
-    const formatValue = (value) => {
+    const formatValue = useCallback((value) => {
         if (typeof value === 'number') {
             return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
         return value;
-    };
+    }, []);
 
-    const getColorClass = (value) => {
+    const getColorClass = useCallback((value) => {
         if (typeof value === 'number') {
             return value < 0 ? 'text-red-500' : 'text-green-500';
         }
         return '';
-    };
+    }, []);
 
-    const calculateDifference = (valorCte, valorPagoCliente) => {
+    const calculateDifference = useCallback((valorCte, valorPagoCliente) => {
         return valorPagoCliente - valorCte;
-    };
+    }, []);
 
-    const getTransportadoraLabel = (value) => {
+    const getTransportadoraLabel = useCallback((value) => {
         const transportadora = transportadoras.find(t => t.value === value);
         return transportadora ? transportadora.label : value;
-    };
+    }, []);
 
-    const handleFilterChange = (newFilter) => {
+    const handleFilterChange = useCallback((newFilter) => {
         setFilter(newFilter);
-    };
+    }, []);
 
-    const handleSortOrderChange = (order) => {
+    const handleSortOrderChange = useCallback((order) => {
         setSortOrder(order);
-    };
+    }, []);
 
-    let allCtes = [];
-    faturas.forEach(fatura => {
-        fatura.ctes.forEach(cte => {
-            allCtes.push({ ...cte, fatura });
-        });
-    });
+    const allCtes = useMemo(() => {
+        if (!faturas) return [];
 
-    if (filter) {
-        allCtes = allCtes.filter(cte => {
-            const difference = calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente);
-            return filter === 'positive' ? difference > 0 : difference < 0;
+        let ctes = [];
+        faturas.forEach(fatura => {
+            fatura.ctes.forEach(cte => {
+                ctes.push({ ...cte, fatura });
+            });
         });
-    }
 
-    if (sortOrder) {
-        allCtes.sort((a, b) => {
-            const differenceA = calculateDifference(a.valorCteTransportadora, a.valorPagoCliente);
-            const differenceB = calculateDifference(b.valorCteTransportadora, b.valorPagoCliente);
-            if (sortOrder === 'asc') {
-                return differenceA - differenceB;
-            } else if (sortOrder === 'desc') {
-                return differenceB - differenceA;
-            }
-            return 0;
-        });
-    }
+        if (filter) {
+            ctes = ctes.filter(cte => {
+                const difference = calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente);
+                return filter === 'positive' ? difference > 0 : difference < 0;
+            });
+        }
+
+        if (sortOrder) {
+            ctes.sort((a, b) => {
+                const differenceA = calculateDifference(a.valorCteTransportadora, a.valorPagoCliente);
+                const differenceB = calculateDifference(b.valorCteTransportadora, b.valorPagoCliente);
+                if (sortOrder === 'asc') {
+                    return differenceA - differenceB;
+                } else if (sortOrder === 'desc') {
+                    return differenceB - differenceA;
+                }
+                return 0;
+            });
+        }
+
+        return ctes;
+    }, [faturas, filter, sortOrder, calculateDifference]);
+
+    if (error) return <div>Erro ao carregar dados</div>;
+    if (!faturas) return <div>Carregando...</div>;
 
     return (
         <div className="p-10">

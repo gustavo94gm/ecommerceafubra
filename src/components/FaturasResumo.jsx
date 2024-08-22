@@ -196,7 +196,7 @@ const FaturasResumo = () => {
                     <div key={monthYear}>
                         <h2 className="text-xl font-bold mb-4">{monthYear}</h2>
                         {groupedFaturas[monthYear].map((fatura) => (
-                            <div key={fatura.id} className="border p-4 rounded shadow mb-4">
+                            <div key={fatura.id} className="border p-4 rounded shadow mb-4 w-[50%]">
                                 <p className="leading-7">Fatura número: {fatura.numeroDaFatura}</p>
                                 <p className="leading-7">Transportadora: {getTransportadoraLabel(fatura.transportadora.nome)}</p>
                                 <p className="leading-7">Valor total da fatura: {formatValue(fatura.valorTotalFatura)}</p>
