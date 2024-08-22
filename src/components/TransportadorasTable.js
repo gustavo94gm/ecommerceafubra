@@ -7,6 +7,7 @@ import { transportadoras } from './Transport';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Filter } from 'lucide-react';
+import SkeletonLoader from './Skeleton';
 
 const fetcher = url => axios.get(url).then(res => res.data);
 // const fetchDiscounts = memoize(async (orderIds) => {
@@ -100,7 +101,7 @@ const TransportadorasTable = () => {
     }, [faturas, filter, sortOrder, calculateDifference]);
 
     if (error) return <div>Erro ao carregar dados</div>;
-    if (!faturas) return <div>Carregando...</div>;
+    if (!faturas) return <div><SkeletonLoader /></div>;
 
     return (
         <div className="p-10">
