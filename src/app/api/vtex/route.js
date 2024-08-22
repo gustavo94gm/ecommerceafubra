@@ -22,8 +22,14 @@ export async function GET(request) {
         const shippingTotal = jsonResponse.totals.find(total => total.id === 'Shipping');
         const freightValue = shippingTotal ? shippingTotal.value / 100 : 0;
         const creationDate = jsonResponse.creationDate;
+        const ratesAndBenefitsData = jsonResponse.ratesAndBenefitsData;
 
-        return NextResponse.json({ freightValue, orderId, creationDate }, { status: 200 });
+        console.log('Freight Value:', freightValue);
+        console.log('Order ID:', orderId);
+        console.log('Creation Date:', creationDate);
+        console.log('Rates and Benefits Data:', ratesAndBenefitsData);
+
+        return NextResponse.json({ freightValue, orderId, creationDate, ratesAndBenefitsData }, { status: 200 });
     } catch (error) {
         console.error('Error fetching VTEX order:', error.message);
         return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 });

@@ -172,12 +172,14 @@ export default function Transport() {
     const fetchVtexOrder = async (idDoPedido) => {
         try {
             const response = await axios.get(`/api/vtex?orderId=${idDoPedido}`);
-            const { freightValue, orderId, creationDate } = response.data;
+            const { freightValue, orderId, creationDate, ratesAndBenefitsData } = response.data;
+    
             return {
                 valorPagoCliente: freightValue || 0,
-                idDoPedido: orderId,
+                idDoPedido: orderId || 'Devolução',
                 freight: freightValue || 0,
-                dataDoPedido: creationDate
+                dataDoPedido: creationDate || null,
+                descontos: ratesAndBenefitsData
             };
         } catch (error) {
             console.error(`Erro ao buscar dados da VTEX para o pedido ${idDoPedido}:`, error.message);
@@ -185,10 +187,11 @@ export default function Transport() {
                 valorPagoCliente: 0,
                 idDoPedido: 'Erro ao buscar',
                 freight: 0,
-                dataDoPedido: 'Erro ao buscar'
+                dataDoPedido: 'Erro ao buscar',
+                descontos: null
             };
         }
-    };
+    };    
 
     const cadastrarFaturaComCtes = async (ctes, valorTotalFatura, transportadoraId, numeroDaFatura, dataFatura) => {
         setLoading(true);

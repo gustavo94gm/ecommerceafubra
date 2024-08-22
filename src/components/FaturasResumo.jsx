@@ -1,22 +1,18 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { ScrollArea, ScrollBar } from './ui/scroll-area';
-import { Pencil } from 'lucide-react';
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from "@/components/ui/popover"
-import { Button } from './ui/button';
-import { Label } from './ui/label';
-import { Input } from './ui/input';
-import { toast, ToastContainer, Slide } from 'react-toastify';
+import { ToastContainer, toast, Slide } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { transportadoras } from './Transport';
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
+import { Pencil } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { transportadoras } from '@/components/Transport';
 
 const FaturasResumo = () => {
     const [faturas, setFaturas] = useState([]);
@@ -29,16 +25,25 @@ const FaturasResumo = () => {
     const [cteId, setCteId] = useState(null);
 
     useEffect(() => {
+        const controller = new AbortController();
         const fetchFaturas = async () => {
             try {
-                const response = await axios.get('/api/getCte');
+                const response = await axios.get('/api/getCte', { signal: controller.signal });
                 setFaturas(response.data);
             } catch (error) {
-                console.error('Erro ao buscar faturas:', error.message);
+                if (axios.isCancel(error)) {
+                    console.log('Request canceled:', error.message);
+                } else {
+                    console.error('Erro ao buscar faturas:', error.message);
+                }
             }
         };
 
         fetchFaturas();
+
+        return () => {
+            controller.abort();
+        };
     }, []);
 
     const handleEditClick = (cte) => {
@@ -110,27 +115,36 @@ const FaturasResumo = () => {
         }
     };
 
-    useEffect(() => {
-        const fetchBenefitNames = async (orderId) => {
-            if (!orderId || !orderId.endsWith('-01')) {
-                return;
-            }
+    // useEffect(() => {
+    //     const controller = new AbortController();
+    //     const fetchBenefitNames = async (orderId) => {
+    //         if (!orderId || !orderId.endsWith('-01')) {
+    //             return;
+    //         }
 
-            try {
-                const response = await axios.get(`/api/vtex/getDiscontos?orderId=${orderId}`);
-                setBenefitNames(prev => ({ ...prev, [orderId]: response.data.names || '' }));
-            } catch (error) {
-                console.error('Erro ao buscar benefícios:', error.message);
-                setBenefitNames(prev => ({ ...prev, [orderId]: '' }));
-            }
-        };
+    //         try {
+    //             const response = await axios.get(`/api/vtex/getDiscontos?orderId=${orderId}`, { signal: controller.signal });
+    //             setBenefitNames(prev => ({ ...prev, [orderId]: response.data.names || '' }));
+    //         } catch (error) {
+    //             if (axios.isCancel(error)) {
+    //                 console.log('Request canceled', error.message);
+    //             } else {
+    //                 console.error('Erro ao buscar benefícios:', error.message);
+    //                 setBenefitNames(prev => ({ ...prev, [orderId]: '' }));
+    //             }
+    //         }
+    //     };
 
-        faturas.forEach(fatura => {
-            fatura.ctes.forEach(cte => {
-                fetchBenefitNames(cte.idDoPedido);
-            });
-        });
-    }, [faturas]);
+    //     faturas.forEach(fatura => {
+    //         fatura.ctes.forEach(cte => {
+    //             fetchBenefitNames(cte.idDoPedido);
+    //         });
+    //     });
+
+    //     return () => {
+    //         controller.abort();
+    //     };
+    // }, [faturas]);
 
     const formatValue = (value) => {
         if (typeof value === 'number') {
@@ -175,7 +189,6 @@ const FaturasResumo = () => {
             const month = date.toLocaleString('default', { month: 'long' });
             const year = date.getFullYear();
             const key = `${month} ${year}`;
-
             if (!acc[key]) {
                 acc[key] = [];
             }
@@ -213,7 +226,7 @@ const FaturasResumo = () => {
                                             <DialogDescription>
                                                 Informações detalhadas das CT-es da fatura.
                                             </DialogDescription>
-                                            <ScrollArea className='w-full rounded-md border'>
+                                            <ScrollArea className=''>
                                                 <Table>
                                                     <TableHeader className='bg-gray-50'>
                                                         <TableRow>
@@ -294,8 +307,7 @@ const FaturasResumo = () => {
                             </div>
                         ))}
                     </div>
-                ))
-                }
+                ))}
             </div>
         </>
     );
