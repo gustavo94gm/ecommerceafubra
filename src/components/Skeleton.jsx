@@ -16,6 +16,9 @@ export default function SkeletonLoader() {
                 <Skeleton className="h-[3rem] w-full bg-green-600" />
                 <Skeleton className="h-[3rem] w-full bg-green-600" />
                 <Skeleton className="h-[3rem] w-full bg-green-600" />
+                <Skeleton className="h-[3rem] w-full bg-green-600" />
+                <Skeleton className="h-[3rem] w-full bg-green-600" />
+                <Skeleton className="h-[3rem] w-full bg-green-600" />
             </div>
         </div>
     );
