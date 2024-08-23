@@ -6,16 +6,16 @@ const sanitizeCteData = (ctes) => {
         const valorPagoCliente = cte.valorPagoCliente === "Erro ao buscar" ? 0 : parseFloat(cte.valorPagoCliente);
         const idDoPedido = cte.idDoPedido === "Erro ao buscar" ? null : cte.idDoPedido || null;
         const dataDoPedido = cte.dataDoPedido === "Erro ao buscar" ? null : (cte.dataDoPedido ? new Date(cte.dataDoPedido) : null);
-        
-        const discounts = cte.descontos && cte.descontos.rateAndBenefitsIdentifiers 
-            ? cte.descontos.rateAndBenefitsIdentifiers.map(identifier => identifier.name).join(', ') 
+
+        const discounts = cte.ratesAndBenefitsData && cte.ratesAndBenefitsData.rateAndBenefitsIdentifiers
+            ? cte.ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.description).join(', ')
             : null;
 
-        console.log(`Sanitizing CTE: ${cte.id}`);
+        console.log(`Sanitizing CTE: ${cte.chave}`);
         console.log(`valorPagoCliente: ${cte.valorPagoCliente} -> ${valorPagoCliente}`);
         console.log(`idDoPedido: ${cte.idDoPedido} -> ${idDoPedido}`);
         console.log(`dataDoPedido: ${cte.dataDoPedido} -> ${dataDoPedido}`);
-        console.log(`descontos: ${cte.descontos} -> ${discounts}`);
+        console.log(`descontos: ${discounts}`);
 
         return {
             ...cte,
@@ -27,14 +27,13 @@ const sanitizeCteData = (ctes) => {
     });
 };
 
-
 export async function POST(request) {
     try {
         const { ctes, valorTotalFatura, transportadoraId, numeroDaFatura, dataFatura } = await request.json();
+        const sanitizedCtes = sanitizeCteData(ctes);
         console.log("Dados recebidos:", { ctes, valorTotalFatura, transportadoraId, numeroDaFatura, dataFatura });
 
-        const sanitizedCtes = sanitizeCteData(ctes);
-        console.log('Valores recebido da senetizacao:', sanitizeCteData);
+        console.log('Valores recebido da sanitização:', sanitizedCtes);
 
         const fatura = await prisma.fatura.create({
             data: {

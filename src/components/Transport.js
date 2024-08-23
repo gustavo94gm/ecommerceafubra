@@ -171,15 +171,16 @@ export default function Transport() {
 
     const fetchVtexOrder = async (idDoPedido) => {
         try {
-            const response = await axios.get(`/api/vtex?orderId=${idDoPedido}`);
+            const response = await axios.get(`/api/vtex/getPedido?orderId=${idDoPedido}`);
             const { freightValue, orderId, creationDate, ratesAndBenefitsData } = response.data;
-    
+            const descontos = ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.description).join(', ');
+
             return {
                 valorPagoCliente: freightValue || 0,
                 idDoPedido: orderId || 'Devolução',
                 freight: freightValue || 0,
                 dataDoPedido: creationDate || null,
-                descontos: ratesAndBenefitsData
+                descontos: descontos
             };
         } catch (error) {
             console.error(`Erro ao buscar dados da VTEX para o pedido ${idDoPedido}:`, error.message);
@@ -191,39 +192,35 @@ export default function Transport() {
                 descontos: null
             };
         }
-    };    
+    };
 
     const cadastrarFaturaComCtes = async (ctes, valorTotalFatura, transportadoraId, numeroDaFatura, dataFatura) => {
-        setLoading(true);
         try {
             const response = await axios.post('/api/postChave', {
                 ctes,
-                valorTotalFatura: parseFloat(valorTotalFatura),
-                dataFatura: date,
+                valorTotalFatura,
                 transportadoraId,
                 numeroDaFatura,
-            }, {
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                dataFatura
             });
-            if (response.status !== 201) {
-                throw new Error('Erro ao cadastrar a fatura.');
+
+            if (response.status === 201) {
+                toast.success('Fatura cadastrada com sucesso', {
+                    position: "bottom-right",
+                    autoClose: 5000,
+                    hideProgressBar: false,
+                    closeOnClick: true,
+                    pauseOnHover: true,
+                    draggable: true,
+                    progress: undefined,
+                    theme: "colored",
+                    transition: Slide,
+                });
+                console.log('Fatura cadastrada:', response.data);
             }
-            toast.success('Fatura cadastrada com sucesso!', {
-                position: "bottom-right",
-                autoClose: 5000,
-                hideProgressBar: false,
-                closeOnClick: true,
-                pauseOnHover: true,
-                draggable: true,
-                progress: undefined,
-                theme: "colored",
-                transition: Slide,
-            });
         } catch (error) {
-            console.error('Erro ao cadastrar a fatura:', error);
-            toast.error('Erro ao cadastrar a fatura.', {
+            console.error('Erro ao cadastrar fatura:', error.message);
+            toast.error('Erro ao cadastrar fatura', {
                 position: "bottom-right",
                 autoClose: 5000,
                 hideProgressBar: false,
@@ -234,8 +231,6 @@ export default function Transport() {
                 theme: "colored",
                 transition: Slide,
             });
-        } finally {
-            setLoading(false);
         }
     };
 
@@ -266,11 +261,18 @@ export default function Transport() {
 
         const ctes = await Promise.all(files.map(async (file) => {
             const intelipostData = await fetchIntelipostData(file.chave);
+            let vtexOrder = { valorPagoCliente: 0, idDoPedido: 'Erro ao buscar', freight: 0, dataDoPedido: 'Erro ao buscar', descontos: null };
+
+            if (intelipostData.idDoPedido.endsWith('-01')) {
+                vtexOrder = await fetchVtexOrder(intelipostData.idDoPedido);
+            }
+
             return {
                 chave: file.chave,
                 valorCteTransportadora: parseFloat(file.valorCteTransportadora),
                 valorPagoCliente: intelipostData.valorPagoCliente,
                 idDoPedido: intelipostData.idDoPedido,
+                descontos: vtexOrder.ratesAndBenefitsData,
                 dataDoPedido: intelipostData.dataDoPedido,
                 nCT: file.nCT,
                 UFEnv: file.UFEnv,

@@ -19,13 +19,22 @@ export async function GET(request) {
         const response = await makeHttpsRequest(options);
         const jsonResponse = JSON.parse(response);
 
+        const shippingTotal = jsonResponse.totals ? jsonResponse.totals.find(total => total.id === 'Shipping') : null;
+        const freightValue = shippingTotal ? shippingTotal.value / 100 : 0;
+        const creationDate = jsonResponse.creationDate;
         const ratesAndBenefitsData = jsonResponse.ratesAndBenefitsData;
-        const names = ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.name);
 
-        return NextResponse.json({ names }, { status: 200 });
+        const descontos = ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.description).join(', ');
+
+        console.log('Freight Value:', freightValue);
+        console.log('Order ID:', orderId);
+        console.log('Creation Date:', creationDate);
+        console.log('Rates and Benefits Data:', ratesAndBenefitsData);
+
+        return NextResponse.json({ freightValue, orderId, creationDate, ratesAndBenefitsData, descontos }, { status: 200 });
     } catch (error) {
-        console.error('Error fetching VTEX rates and benefits:', error.message);
-        return NextResponse.json({ error: 'Failed to fetch rates and benefits' }, { status: 500 });
+        console.error('Error fetching VTEX order:', error.message);
+        return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 });
     }
 }
 
