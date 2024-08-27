@@ -3,13 +3,14 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import axios from 'axios';
-import { ToastContainer } from 'react-toastify';
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Pencil } from 'lucide-react';
+import 'react-toastify/dist/ReactToastify.css';
+import { toast, ToastContainer, Slide } from 'react-toastify';
 import { Label } from '@/components/ui/label';
 import { Input } from './ui/input';
 import { transportadoras } from './Transport';

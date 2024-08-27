@@ -24,12 +24,7 @@ export async function GET(request) {
         const creationDate = jsonResponse.creationDate;
         const ratesAndBenefitsData = jsonResponse.ratesAndBenefitsData;
 
-        const descontos = ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.description).join(', ');
-
-        console.log('Freight Value:', freightValue);
-        console.log('Order ID:', orderId);
-        console.log('Creation Date:', creationDate);
-        console.log('Rates and Benefits Data:', ratesAndBenefitsData);
+        const descontos = ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.name).join(', ');
 
         return NextResponse.json({ freightValue, orderId, creationDate, ratesAndBenefitsData, descontos }, { status: 200 });
     } catch (error) {

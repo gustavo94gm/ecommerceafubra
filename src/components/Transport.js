@@ -173,9 +173,7 @@ export default function Transport() {
         try {
             const response = await axios.get(`/api/vtex/getPedido?orderId=${idDoPedido}`);
             const { freightValue, orderId, creationDate, ratesAndBenefitsData } = response.data;
-            const descontos = ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.description).join(', ');
-            console.log('Dados retornados da Vtex:', response)
-            console.log('Dados que foram recebidos de descontos e seriam passados para o backend:', descontos);
+            const descontos = ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.name).join(', ');
 
             return {
                 valorPagoCliente: freightValue || 0,
