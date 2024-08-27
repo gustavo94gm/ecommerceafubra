@@ -4,6 +4,18 @@ import React, { useEffect, useState } from 'react';
 import { Bar } from 'react-chartjs-2';
 import { Chart, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from 'chart.js';
 import axios from 'axios';
+import {
+    Select,
+    SelectTrigger,
+    SelectValue,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectSeparator,
+    SelectScrollUpButton,
+    SelectScrollDownButton
+} from './ui/select';
 
 Chart.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -83,19 +95,29 @@ const FaturaChart = () => {
         fetchFaturaData();
     }, [selectedTransportadora]);
 
-    const handleTransportadoraChange = (e) => {
-        setSelectedTransportadora(e.target.value);
+    const handleTransportadoraChange = (value) => {
+        setSelectedTransportadora(value === "all" ? "" : value);
     };
 
     return (
         <div>
             <label>Filtrar por Transportadora:</label>
-            <select value={selectedTransportadora} onChange={handleTransportadoraChange}>
-                <option value="">Todas as Transportadoras</option>
-                {transportadoras.map((nome, index) => (
-                    <option key={index} value={nome}>{nome}</option>
-                ))}
-            </select>
+            <Select onValueChange={handleTransportadoraChange} className='min-w-10'>
+                <SelectTrigger>
+                    <SelectValue placeholder="Todas as Transportadoras" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectScrollUpButton />
+                    <SelectGroup>
+                        <SelectLabel>Transportadoras</SelectLabel>
+                        <SelectItem value="all">Todas as Transportadoras</SelectItem>
+                        {transportadoras.map((nome, index) => (
+                            <SelectItem key={index} value={nome}>{nome}</SelectItem>
+                        ))}
+                    </SelectGroup>
+                    <SelectScrollDownButton />
+                </SelectContent>
+            </Select>
             <Bar data={chartData} />
             <Bar data={cteChartData} className='mt-10' />
         </div>

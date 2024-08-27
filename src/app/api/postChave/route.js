@@ -7,9 +7,7 @@ const sanitizeCteData = (ctes) => {
         const idDoPedido = cte.idDoPedido === "Erro ao buscar" ? null : cte.idDoPedido || null;
         const dataDoPedido = cte.dataDoPedido === "Erro ao buscar" ? null : (cte.dataDoPedido ? new Date(cte.dataDoPedido) : null);
 
-        const discounts = cte.ratesAndBenefitsData && cte.ratesAndBenefitsData.rateAndBenefitsIdentifiers
-            ? cte.ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.description).join(', ')
-            : null;
+        const discounts = cte.descontos || null;
 
         console.log(`Sanitizing CTE: ${cte.chave}`);
         console.log(`valorPagoCliente: ${cte.valorPagoCliente} -> ${valorPagoCliente}`);

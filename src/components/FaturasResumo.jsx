@@ -1,24 +1,25 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import axios from 'axios';
-import { ToastContainer, toast, Slide } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { ToastContainer } from 'react-toastify';
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Pencil } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { transportadoras } from '@/components/Transport';
+import { Input } from './ui/input';
+import { transportadoras } from './Transport';
+
+const SkeletonLoader = dynamic(() => import('@/components/Skeleton'), { ssr: false });
 
 const FaturasResumo = () => {
     const [faturas, setFaturas] = useState([]);
     const [selectedFatura, setSelectedFatura] = useState(null);
     const [cteDetails, setCteDetails] = useState([]);
-    const [benefitNames, setBenefitNames] = useState({});
     const [formData, setFormData] = useState({
         valorPagoCliente: '',
     });
@@ -31,10 +32,8 @@ const FaturasResumo = () => {
                 const response = await axios.get('/api/getCte', { signal: controller.signal });
                 setFaturas(response.data);
             } catch (error) {
-                if (axios.isCancel(error)) {
-                    console.log('Request canceled:', error.message);
-                } else {
-                    console.error('Erro ao buscar faturas:', error.message);
+                if (!axios.isCancel(error)) {
+                    console.error('Erro ao carregar faturas:', error);
                 }
             }
         };
@@ -46,36 +45,33 @@ const FaturasResumo = () => {
         };
     }, []);
 
-    const handleEditClick = (cte) => {
+    const handleEditClick = useCallback((cte) => {
         setCteId(cte.id);
         setFormData({
             valorPagoCliente: cte.valorPagoCliente,
         });
-    };
+    }, []);
 
-    const handleFaturaClick = (cte) => {
-        console.log('Fatura selecionada:', cte);
+    const handleFaturaClick = useCallback((cte) => {
         setSelectedFatura(cte);
         setFormData({
             valorPagoCliente: cte.valorPagoCliente,
         });
         setCteDetails(cte.ctes || []);
-    };
+    }, []);
 
-    const handleInputChange = (e) => {
+    const handleInputChange = useCallback((e) => {
         const { id, value } = e.target;
         setFormData((prevData) => ({
             ...prevData,
             [id]: value
         }));
-    };
+    }, []);
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = useCallback(async (e) => {
         e.preventDefault();
         try {
             const { valorPagoCliente } = formData;
-
-            console.log('Atualizando para:', { cteId, valorPagoCliente });
 
             const response = await axios.put(`/api/updateCte`, {
                 id: cteId,
@@ -113,77 +109,48 @@ const FaturasResumo = () => {
         } catch (error) {
             console.error('Erro ao atualizar CT-e no front:', error.message);
         }
-    };
+    }, [cteId, formData]);
 
-    // useEffect(() => {
-    //     const controller = new AbortController();
-    //     const fetchBenefitNames = async (orderId) => {
-    //         if (!orderId || !orderId.endsWith('-01')) {
-    //             return;
-    //         }
-
-    //         try {
-    //             const response = await axios.get(`/api/vtex/getDiscontos?orderId=${orderId}`, { signal: controller.signal });
-    //             setBenefitNames(prev => ({ ...prev, [orderId]: response.data.names || '' }));
-    //         } catch (error) {
-    //             if (axios.isCancel(error)) {
-    //                 console.log('Request canceled', error.message);
-    //             } else {
-    //                 console.error('Erro ao buscar benefícios:', error.message);
-    //                 setBenefitNames(prev => ({ ...prev, [orderId]: '' }));
-    //             }
-    //         }
-    //     };
-
-    //     faturas.forEach(fatura => {
-    //         fatura.ctes.forEach(cte => {
-    //             fetchBenefitNames(cte.idDoPedido);
-    //         });
-    //     });
-
-    //     return () => {
-    //         controller.abort();
-    //     };
-    // }, [faturas]);
-
-    const formatValue = (value) => {
+    const formatValue = useCallback((value) => {
         if (typeof value === 'number') {
             return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
         return value;
-    };
+    }, []);
 
-    const getTransportadoraLabel = (value) => {
+    const getTransportadoraLabel = useCallback((value) => {
         const transportadora = transportadoras.find(t => t.value === value);
         return transportadora ? transportadora.label : value;
-    };
+    }, []);
 
-    const getColorClass = (value) => {
-        if (typeof value === 'number') {
-            return value < 0 ? 'text-red-500' : 'text-green-500';
+    const getColorClass = useCallback((value) => {
+        if (value < 0) {
+            return 'text-red-500';
+        } else if (value > 0) {
+            return 'text-green-500';
         }
         return '';
-    };
+    }, []);
 
-    const calculateTotal = (key) => {
+    const calculateTotal = useCallback((key) => {
         return cteDetails.reduce((total, cte) => {
             const value = cte[key];
             return total + (typeof value === 'number' ? value : 0);
-        }, 0).toFixed(2);
-    };
+        }, 0);
+    }, [cteDetails]);
 
-    const calculateDifference = (valorCte, valorPagoCliente) => {
+    const calculateDifference = useCallback((valorCte, valorPagoCliente) => {
         return (valorPagoCliente - valorCte).toFixed(2);
-    };
+    }, []);
 
-    const calculateTotalDifference = () => {
+    const calculateTotalDifference = useCallback(() => {
         return cteDetails.reduce((total, cte) => {
             const difference = calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente);
             return total + parseFloat(difference);
-        }, 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    };
+        }, 0).toFixed(2);
+    }, [cteDetails, calculateDifference]);
 
-    const groupFaturasByMonth = (faturas) => {
+    const groupFaturasByMonth = useCallback((faturas) => {
         return faturas.reduce((acc, fatura) => {
             const date = new Date(fatura.dataFatura);
             const month = date.toLocaleString('default', { month: 'long' });
@@ -195,10 +162,10 @@ const FaturasResumo = () => {
             acc[key].push(fatura);
             return acc;
         }, {});
-    };
+    }, []);
 
-    const sortedFaturas = [...faturas].sort((a, b) => new Date(b.dataFatura) - new Date(a.dataFatura));
-    const groupedFaturas = groupFaturasByMonth(sortedFaturas);
+    const sortedFaturas = useMemo(() => [...faturas].sort((a, b) => new Date(b.dataFatura) - new Date(a.dataFatura)), [faturas]);
+    const groupedFaturas = useMemo(() => groupFaturasByMonth(sortedFaturas), [sortedFaturas, groupFaturasByMonth]);
 
     return (
         <>
@@ -234,9 +201,9 @@ const FaturasResumo = () => {
                                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Valor CT-e</TableCell>
                                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Valor pago pelo cliente</TableCell>
                                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Diferença entre valores pagos</TableCell>
-                                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Número CT-e</TableCell>
                                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>ID do pedido</TableCell>
                                                             <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descontos</TableCell>
+                                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Número CT-e</TableCell>
                                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>UF de Envio</TableCell>
                                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Município Inicial</TableCell>
                                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>UF Final</TableCell>
@@ -252,11 +219,9 @@ const FaturasResumo = () => {
                                                                 <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(parseFloat(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente)))}`}>
                                                                     {calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente)}
                                                                 </TableCell>
-                                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.nCT}</TableCell>
                                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.idDoPedido}</TableCell>
-                                                                <TableCell className="px-6 py-4 whitespace-nowrap">
-                                                                    {benefitNames[cte.idDoPedido] || ''}
-                                                                </TableCell>
+                                                                <TableCell className="px-6 py-4 whitespace-nowrap">{cte.descontos}</TableCell>
+                                                                <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.nCT}</TableCell>
                                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.UFEnv}</TableCell>
                                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.xMunIni}</TableCell>
                                                                 <TableCell className='px-6 py-4 whitespace-nowrap'>{cte.UFFim}</TableCell>

@@ -174,6 +174,8 @@ export default function Transport() {
             const response = await axios.get(`/api/vtex/getPedido?orderId=${idDoPedido}`);
             const { freightValue, orderId, creationDate, ratesAndBenefitsData } = response.data;
             const descontos = ratesAndBenefitsData.rateAndBenefitsIdentifiers.map(identifier => identifier.description).join(', ');
+            console.log('Dados retornados da Vtex:', response)
+            console.log('Dados que foram recebidos de descontos e seriam passados para o backend:', descontos);
 
             return {
                 valorPagoCliente: freightValue || 0,
@@ -252,7 +254,17 @@ export default function Transport() {
 
         const selectedTransportadora = transportadoras.find(t => t.value === value);
         if (!selectedTransportadora) {
-            toast.error('Por favor, selecione uma transportadora.');
+            toast.error('Transportadora não encontrada!', {
+                position: "bottom-right",
+                autoClose: 5000,
+                hideProgressBar: false,
+                closeOnClick: true,
+                pauseOnHover: true,
+                draggable: true,
+                progress: undefined,
+                theme: "colored",
+                transition: Slide,
+            });
             return;
         }
         const transportadoraId = selectedTransportadora.id;
@@ -260,29 +272,24 @@ export default function Transport() {
         const valorTotalFaturaNumerico = parseFloat(valorTotalFatura.replace(',', '.'));
 
         const ctes = await Promise.all(files.map(async (file) => {
-            const intelipostData = await fetchIntelipostData(file.chave);
-            let vtexOrder = { valorPagoCliente: 0, idDoPedido: 'Erro ao buscar', freight: 0, dataDoPedido: 'Erro ao buscar', descontos: null };
-
-            if (intelipostData.idDoPedido.endsWith('-01')) {
-                vtexOrder = await fetchVtexOrder(intelipostData.idDoPedido);
-            }
-
+            const { chave, valorCteTransportadora, nCT, UFEnv, xMunIni, UFFim, xMunFim } = file;
+            const { valorPagoCliente, idDoPedido, dataDoPedido, descontos } = await fetchIntelipostData(chave);
             return {
-                chave: file.chave,
-                valorCteTransportadora: parseFloat(file.valorCteTransportadora),
-                valorPagoCliente: intelipostData.valorPagoCliente,
-                idDoPedido: intelipostData.idDoPedido,
-                descontos: vtexOrder.ratesAndBenefitsData,
-                dataDoPedido: intelipostData.dataDoPedido,
-                nCT: file.nCT,
-                UFEnv: file.UFEnv,
-                xMunIni: file.xMunIni,
-                UFFim: file.UFFim,
-                xMunFim: file.xMunFim,
+                chave,
+                valorCteTransportadora,
+                valorPagoCliente,
+                idDoPedido,
+                dataDoPedido,
+                nCT,
+                UFEnv,
+                xMunIni,
+                UFFim,
+                xMunFim,
+                descontos
             };
         }));
 
-        cadastrarFaturaComCtes(ctes, valorTotalFaturaNumerico, transportadoraId, numeroDaFatura, valorTotalFaturaNumerico);
+        cadastrarFaturaComCtes(ctes, valorTotalFaturaNumerico, transportadoraId, numeroDaFatura, dataFatura);
     };
 
     return (
