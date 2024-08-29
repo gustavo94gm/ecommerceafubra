@@ -1,5 +1,4 @@
 'use client';
-
 import React, { useEffect, useState } from 'react';
 import { Bar } from 'react-chartjs-2';
 import { Chart, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from 'chart.js';
@@ -12,10 +11,11 @@ import {
     SelectGroup,
     SelectItem,
     SelectLabel,
-    SelectSeparator,
     SelectScrollUpButton,
     SelectScrollDownButton
 } from './ui/select';
+import { toast, ToastContainer, Slide } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 Chart.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -32,94 +32,191 @@ const FaturaChart = () => {
 
     const [transportadoras, setTransportadoras] = useState([]);
     const [selectedTransportadora, setSelectedTransportadora] = useState('');
+    const [faturas, setFaturas] = useState([]);
+    const [filteredFaturas, setFilteredFaturas] = useState([]);
+    const [selectedFatura, setSelectedFatura] = useState('');
+
+    const fetchTransportadoras = async () => {
+        try {
+            const response = await axios.get('/api/getTransportadoras');
+            const transportadoraNames = response.data.map(t => t.nome);
+            setTransportadoras(transportadoraNames);
+        } catch (error) {
+            console.error('Erro ao buscar transportadoras:', error.message);
+        }
+    };
+
+    const fetchFaturaData = async (transportadora = '') => {
+        try {
+            const response = await axios.get('/api/getFaturasDashboard', {
+                params: { transportadora }
+            });
+            const faturas = response.data;
+
+            if (Array.isArray(faturas) && faturas.length > 0) {
+                setFaturas(faturas);
+            } else {
+                console.error('Dados das faturas não estão no formato esperado:', faturas);
+            }
+        } catch (error) {
+            console.error('Erro ao buscar dados das faturas:', error.message);
+        }
+    };
 
     useEffect(() => {
-        const fetchFaturaData = async () => {
-            try {
-                const response = await axios.get('/api/getFaturasDashboard');
-                const faturas = response.data;
+        fetchTransportadoras();
+    }, []);
 
-                if (Array.isArray(faturas) && faturas.length > 0) {
-                    const transportadoraNames = [...new Set(faturas.map(fatura => fatura.transportadora.nome))];
-                    setTransportadoras(transportadoraNames);
-
-                    const filteredFaturas = selectedTransportadora
-                        ? faturas.filter(fatura => fatura.transportadora.nome === selectedTransportadora)
-                        : faturas;
-
-                    const labels = filteredFaturas.map(fatura => fatura.transportadora.nome);
-                    const faturaData = filteredFaturas.map(fatura => fatura.valorTotalFatura);
-                    const cteData = filteredFaturas.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => cte.valorCteTransportadora) : []);
-                    const valorPagoClienteData = filteredFaturas.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => cte.valorPagoCliente) : []);
-
-                    setChartData({
-                        labels,
-                        datasets: [
-                            {
-                                label: 'Valor Total da Fatura',
-                                data: faturaData,
-                                backgroundColor: 'rgba(75, 192, 192, 0.6)',
-                                borderColor: 'rgba(75, 192, 192, 1)',
-                                borderWidth: 1,
-                            },
-                        ],
-                    });
-
-                    setCteChartData({
-                        labels: filteredFaturas.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => cte.idDoPedido) : []),
-                        datasets: [
-                            {
-                                label: 'Valor CT-e',
-                                data: cteData,
-                                backgroundColor: 'rgba(153, 102, 255, 0.6)',
-                                borderColor: 'rgba(153, 102, 255, 1)',
-                                borderWidth: 1,
-                            },
-                            {
-                                label: 'Valor Pago pelo Cliente',
-                                data: valorPagoClienteData,
-                                backgroundColor: 'rgba(255, 159, 64, 0.6)',
-                                borderColor: 'rgba(255, 159, 64, 1)',
-                                borderWidth: 1,
-                            },
-                        ],
-                    });
-                } else {
-                    console.error('Dados das faturas não estão no formato esperado:', faturas);
-                }
-            } catch (error) {
-                console.error('Erro ao buscar dados das faturas:', error.message);
-            }
-        };
-
-        fetchFaturaData();
+    useEffect(() => {
+        if (selectedTransportadora) {
+            fetchFaturaData(selectedTransportadora);
+        }
     }, [selectedTransportadora]);
+
+    useEffect(() => {
+        const filteredByTransportadora = selectedTransportadora
+            ? faturas.filter(fatura => fatura.transportadora.nome === selectedTransportadora)
+            : faturas;
+
+        setFilteredFaturas(filteredByTransportadora);
+
+        const filtered = selectedFatura
+            ? filteredByTransportadora.filter(fatura => fatura.id === selectedFatura)
+            : filteredByTransportadora;
+
+        const labels = filtered.map(fatura => fatura.transportadora.nome);
+        const faturaData = filtered.map(fatura => fatura.valorTotalFatura);
+        const cteData = filtered.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => cte.valorCteTransportadora) : []);
+        const valorPagoClienteData = filtered.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => cte.valorPagoCliente) : []);
+
+        setChartData({
+            labels,
+            datasets: [
+                {
+                    label: 'Valor Total da Fatura',
+                    data: faturaData,
+                    backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    borderWidth: 1,
+                },
+            ],
+        });
+
+        setCteChartData({
+            labels: filtered.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => cte.idDoPedido) : []),
+            datasets: [
+                {
+                    label: 'Valor CT-e',
+                    data: cteData,
+                    backgroundColor: 'rgba(92, 217, 55, 1)',
+                    borderColor: 'rgba(61, 146, 35, 1)',
+                    borderWidth: 1,
+                },
+                {
+                    label: 'Valor Pago pelo Cliente',
+                    data: valorPagoClienteData,
+                    backgroundColor: 'rgba(81, 207, 240, 1)',
+                    borderColor: 'rgba(255, 159, 64, 1)',
+                    borderWidth: 1,
+                },
+            ],
+        });
+    }, [selectedTransportadora, selectedFatura, faturas]);
 
     const handleTransportadoraChange = (value) => {
         setSelectedTransportadora(value === "all" ? "" : value);
+        setSelectedFatura('');
+        if (value === "all") {
+            fetchFaturaData();
+        }
+    };
+
+    const handleFaturaChange = (value) => {
+        setSelectedFatura(value === "all" ? "" : value);
+    };
+
+    const handleBarClick = (event) => {
+        const chartInstance = Chart.getChart(event.target);
+        const points = chartInstance.getElementsAtEventForMode(event, 'nearest', { intersect: true }, false);
+
+        if (points.length > 0) {
+            const firstPoint = points[0];
+            const index = firstPoint.index;
+            const idDoPedido = cteChartData.labels[index];
+
+            navigator.clipboard.writeText(idDoPedido).then(() => {
+                toast.success(`ID do Pedido ${idDoPedido} copiado para a área de transferência.`, {
+                    position: "bottom-right",
+                    autoClose: 4000,
+                    hideProgressBar: false,
+                    closeOnClick: true,
+                    pauseOnHover: true,
+                    draggable: true,
+                    progress: undefined,
+                    theme: "colored",
+                    transition: Slide,
+                });
+            }).catch(err => {
+                console.error('Erro ao copiar ID:', err);
+            });
+        } else {
+            console.error('Nenhum elemento foi clicado.');
+        }
+    };
+
+    const calculateReturnPercentage = (ctes) => {
+        const total = ctes.length;
+        const returns = ctes.filter(cte => cte.idDoPedido === 'Devolucao').length;
+        return (returns / total) * 100;
     };
 
     return (
         <div>
-            <label>Filtrar por Transportadora:</label>
-            <Select onValueChange={handleTransportadoraChange} className='min-w-10'>
-                <SelectTrigger>
-                    <SelectValue placeholder="Todas as Transportadoras" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectScrollUpButton />
-                    <SelectGroup>
-                        <SelectLabel>Transportadoras</SelectLabel>
-                        <SelectItem value="all">Todas as Transportadoras</SelectItem>
-                        {transportadoras.map((nome, index) => (
-                            <SelectItem key={index} value={nome}>{nome}</SelectItem>
-                        ))}
-                    </SelectGroup>
-                    <SelectScrollDownButton />
-                </SelectContent>
-            </Select>
+            <title>Dashboard</title>
+            <ToastContainer />
+            <div className='flex items-center'>
+                <h2 className='scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0 mr-4'>Filtrar por Transportadora:</h2>
+                <Select onValueChange={handleTransportadoraChange}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Selecione uma Transportadora" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectScrollUpButton />
+                        <SelectGroup>
+                            <SelectLabel>Transportadoras</SelectLabel>
+                            <SelectItem value="all">Todas as Transportadoras</SelectItem>
+                            {transportadoras.map((nome, index) => (
+                                <SelectItem key={index} value={nome}>{nome}</SelectItem>
+                            ))}
+                        </SelectGroup>
+                        <SelectScrollDownButton />
+                    </SelectContent>
+                </Select>
+            </div>
+            {selectedTransportadora && (
+                <div className='flex items-center mt-5 mb-10'>
+                    <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Filtrar por Fatura:</h3>
+                    <Select onValueChange={handleFaturaChange} className='min-w-10'>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Todas as Faturas" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectScrollUpButton />
+                            <SelectGroup>
+                                <SelectLabel>Faturas</SelectLabel>
+                                <SelectItem value="all">Todas as Faturas</SelectItem>
+                                {filteredFaturas.map((fatura, index) => (
+                                    <SelectItem key={index} value={fatura.id}>{fatura.numeroDaFatura}</SelectItem>
+                                ))}
+                            </SelectGroup>
+                            <SelectScrollDownButton />
+                        </SelectContent>
+                    </Select>
+                </div>
+            )}
+
             <Bar data={chartData} />
-            <Bar data={cteChartData} className='mt-10' />
+            <Bar data={cteChartData} className='mt-10' onClick={handleBarClick} />
         </div>
     );
 };

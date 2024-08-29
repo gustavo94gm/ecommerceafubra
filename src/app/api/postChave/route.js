@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 const sanitizeCteData = (ctes) => {
     return ctes.map(cte => {
         const valorPagoCliente = cte.valorPagoCliente === "Erro ao buscar" ? 0 : parseFloat(cte.valorPagoCliente);
-        const idDoPedido = cte.idDoPedido === "Erro ao buscar" ? null : cte.idDoPedido || null;
+        const idDoPedido = cte.idDoPedido === "Erro ao buscar" || cte.idDoPedido === "Devolucao" ? "Devolucao" : cte.idDoPedido || null;
         const dataDoPedido = cte.dataDoPedido === "Erro ao buscar" ? null : (cte.dataDoPedido ? new Date(cte.dataDoPedido) : null);
 
         const discounts = cte.descontos || null;

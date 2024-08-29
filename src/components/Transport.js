@@ -177,7 +177,7 @@ export default function Transport() {
 
             return {
                 valorPagoCliente: freightValue || 0,
-                idDoPedido: orderId || 'Devolução',
+                idDoPedido: orderId || 'Devolucao',
                 freight: freightValue || 0,
                 dataDoPedido: creationDate || null,
                 descontos: descontos
@@ -186,9 +186,9 @@ export default function Transport() {
             console.error(`Erro ao buscar dados da VTEX para o pedido ${idDoPedido}:`, error.message);
             return {
                 valorPagoCliente: 0,
-                idDoPedido: 'Erro ao buscar',
+                idDoPedido: 'Devolucao',
                 freight: 0,
-                dataDoPedido: 'Erro ao buscar',
+                dataDoPedido: null,
                 descontos: null
             };
         }
