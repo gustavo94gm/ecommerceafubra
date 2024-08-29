@@ -85,9 +85,10 @@ const FaturaChart = () => {
             : filteredByTransportadora;
 
         const labels = filtered.map(fatura => fatura.transportadora.nome);
-        const faturaData = filtered.map(fatura => fatura.valorTotalFatura);
-        const cteData = filtered.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => cte.valorCteTransportadora) : []);
-        const valorPagoClienteData = filtered.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => cte.valorPagoCliente) : []);
+        const faturaData = filtered.map(fatura => parseFloat(fatura.valorTotalFatura).toFixed(2));
+        const cteData = filtered.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => parseFloat(cte.valorCteTransportadora).toFixed(2)) : []);
+        const valorPagoClienteData = filtered.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => parseFloat(cte.valorPagoCliente).toFixed(2)) : []);
+        const subtractedValues = filtered.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => (parseFloat(cte.valorPagoCliente) - parseFloat(cte.valorCteTransportadora)).toFixed(2)) : []);
 
         setChartData({
             labels,
@@ -103,7 +104,9 @@ const FaturaChart = () => {
         });
 
         setCteChartData({
-            labels: filtered.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => cte.idDoPedido) : []),
+            labels: filtered.flatMap(fatura => fatura.ctes ? fatura.ctes.map(cte => (
+                `${cte.idDoPedido}\n(${(parseFloat(cte.valorPagoCliente) - parseFloat(cte.valorCteTransportadora)).toFixed(2)})`
+            )) : []),
             datasets: [
                 {
                     label: 'Valor CT-e',
@@ -120,6 +123,18 @@ const FaturaChart = () => {
                     borderWidth: 1,
                 },
             ],
+            options: {
+                plugins: {
+                    tooltip: {
+                        bodyFont: {
+                            size: 16, // Aumenta o tamanho da fonte das labels
+                        },
+                        titleFont: {
+                            size: 18, // Aumenta o tamanho da fonte do título
+                        },
+                    },
+                },
+            },
         });
     }, [selectedTransportadora, selectedFatura, faturas]);
 
@@ -215,8 +230,8 @@ const FaturaChart = () => {
                 </div>
             )}
 
-            <Bar data={chartData} />
-            <Bar data={cteChartData} className='mt-10' onClick={handleBarClick} />
+            <Bar data={chartData} options={{ plugins: { tooltip: { bodyFont: { size: 16 }, titleFont: { size: 18 } } } }} />
+            <Bar data={cteChartData} className='mt-10' onClick={handleBarClick} options={{ plugins: { tooltip: { bodyFont: { size: 16 }, titleFont: { size: 18 } } } }} />
         </div>
     );
 };
