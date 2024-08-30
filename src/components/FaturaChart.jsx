@@ -16,6 +16,7 @@ import {
 } from './ui/select';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { transportadoras as transportadorasList } from './Transport';
 
 Chart.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -35,6 +36,10 @@ const FaturaChart = () => {
     const [faturas, setFaturas] = useState([]);
     const [filteredFaturas, setFilteredFaturas] = useState([]);
     const [selectedFatura, setSelectedFatura] = useState('');
+
+    const [totalValorFaturas, setTotalValorFaturas] = useState(0);
+    const [totalValorPagoClientes, setTotalValorPagoClientes] = useState(0);
+    const [diferencaTotal, setDiferencaTotal] = useState(0);
 
     const fetchTransportadoras = async () => {
         try {
@@ -63,6 +68,18 @@ const FaturaChart = () => {
         }
     };
 
+    const calcularTotais = (faturas) => {
+        const totalFaturas = faturas.reduce((acc, fatura) => acc + parseFloat(fatura.valorTotalFatura), 0);
+        const totalPagoClientes = faturas.reduce((acc, fatura) => {
+            return acc + fatura.ctes.reduce((cteAcc, cte) => cteAcc + parseFloat(cte.valorPagoCliente), 0);
+        }, 0);
+        const diferenca = totalPagoClientes - totalFaturas;
+
+        setTotalValorFaturas(totalFaturas.toFixed(2));
+        setTotalValorPagoClientes(totalPagoClientes.toFixed(2));
+        setDiferencaTotal(diferenca.toFixed(2));
+    };
+
     useEffect(() => {
         fetchTransportadoras();
     }, []);
@@ -83,6 +100,8 @@ const FaturaChart = () => {
         const filtered = selectedFatura
             ? filteredByTransportadora.filter(fatura => fatura.id === selectedFatura)
             : filteredByTransportadora;
+
+        calcularTotais(filtered);
 
         const labels = filtered.map(fatura => fatura.transportadora.nome);
         const faturaData = filtered.map(fatura => parseFloat(fatura.valorTotalFatura).toFixed(2));
@@ -123,18 +142,6 @@ const FaturaChart = () => {
                     borderWidth: 1,
                 },
             ],
-            options: {
-                plugins: {
-                    tooltip: {
-                        bodyFont: {
-                            size: 16, // Aumenta o tamanho da fonte das labels
-                        },
-                        titleFont: {
-                            size: 18, // Aumenta o tamanho da fonte do título
-                        },
-                    },
-                },
-            },
         });
     }, [selectedTransportadora, selectedFatura, faturas]);
 
@@ -157,7 +164,8 @@ const FaturaChart = () => {
         if (points.length > 0) {
             const firstPoint = points[0];
             const index = firstPoint.index;
-            const idDoPedido = cteChartData.labels[index];
+            const label = cteChartData.labels[index];
+            const idDoPedido = label.split('\n')[0];
 
             navigator.clipboard.writeText(idDoPedido).then(() => {
                 toast.success(`ID do Pedido ${idDoPedido} copiado para a área de transferência.`, {
@@ -189,7 +197,7 @@ const FaturaChart = () => {
         <div>
             <title>Dashboard</title>
             <ToastContainer />
-            <div className='flex items-center'>
+            <div className='flex items-center mx-10 mt-5'>
                 <h2 className='scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0 mr-4'>Filtrar por Transportadora:</h2>
                 <Select onValueChange={handleTransportadoraChange}>
                     <SelectTrigger>
@@ -200,16 +208,21 @@ const FaturaChart = () => {
                         <SelectGroup>
                             <SelectLabel>Transportadoras</SelectLabel>
                             <SelectItem value="all">Todas as Transportadoras</SelectItem>
-                            {transportadoras.map((nome, index) => (
-                                <SelectItem key={index} value={nome}>{nome}</SelectItem>
-                            ))}
+                            {transportadoras.map((nome, index) => {
+                                const transportadora = transportadorasList.find(t => t.value === nome);
+                                return (
+                                    <SelectItem key={index} value={nome}>
+                                        {transportadora ? transportadora.label : nome}
+                                    </SelectItem>
+                                );
+                            })}
                         </SelectGroup>
                         <SelectScrollDownButton />
                     </SelectContent>
                 </Select>
             </div>
             {selectedTransportadora && (
-                <div className='flex items-center mt-5 mb-10'>
+                <div className='flex items-center mt-5 mb-10 mx-10'>
                     <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Filtrar por Fatura:</h3>
                     <Select onValueChange={handleFaturaChange} className='min-w-10'>
                         <SelectTrigger>
@@ -230,10 +243,17 @@ const FaturaChart = () => {
                 </div>
             )}
 
+            <div className='mt-5 mb-10 mx-10'>
+                <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Resumo:</h3>
+                <p>Valor Total das Faturas: R$ {totalValorFaturas}</p>
+                <p>Valor Total Pago pelos Clientes: R$ {totalValorPagoClientes}</p>
+                <p>Diferença Total: R$ {diferencaTotal}</p>
+            </div>
+
             <Bar data={chartData} options={{ plugins: { tooltip: { bodyFont: { size: 16 }, titleFont: { size: 18 } } } }} />
             <Bar data={cteChartData} className='mt-10' onClick={handleBarClick} options={{ plugins: { tooltip: { bodyFont: { size: 16 }, titleFont: { size: 18 } } } }} />
         </div>
-    );
+    )
 };
 
 export default FaturaChart;
