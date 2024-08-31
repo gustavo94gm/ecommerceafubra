@@ -36,6 +36,9 @@ const FaturaChart = () => {
     const [faturas, setFaturas] = useState([]);
     const [filteredFaturas, setFilteredFaturas] = useState([]);
     const [selectedFatura, setSelectedFatura] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [totaisPorMes, setTotaisPorMes] = useState({});
 
     const [totalValorFaturas, setTotalValorFaturas] = useState(0);
     const [totalValorPagoClientes, setTotalValorPagoClientes] = useState(0);
@@ -51,10 +54,10 @@ const FaturaChart = () => {
         }
     };
 
-    const fetchFaturaData = async (transportadora = '') => {
+    const fetchFaturaData = async (transportadora = '', startDate = '', endDate = '') => {
         try {
             const response = await axios.get('/api/getFaturasDashboard', {
-                params: { transportadora }
+                params: { transportadora, startDate, endDate }
             });
             const faturas = response.data;
 
@@ -85,21 +88,28 @@ const FaturaChart = () => {
     }, []);
 
     useEffect(() => {
-        if (selectedTransportadora) {
-            fetchFaturaData(selectedTransportadora);
+        if (selectedTransportadora || startDate || endDate) {
+            fetchFaturaData(selectedTransportadora, startDate, endDate);
         }
-    }, [selectedTransportadora]);
+    }, [selectedTransportadora, startDate, endDate]);
 
     useEffect(() => {
         const filteredByTransportadora = selectedTransportadora
             ? faturas.filter(fatura => fatura.transportadora.nome === selectedTransportadora)
             : faturas;
 
-        setFilteredFaturas(filteredByTransportadora);
+        const filteredByDate = filteredByTransportadora.filter(fatura => {
+            const faturaDate = new Date(fatura.dataFatura);
+            const start = startDate ? new Date(startDate) : null;
+            const end = endDate ? new Date(endDate) : null;
+            return (!start || faturaDate >= start) && (!end || faturaDate <= end);
+        });
+
+        setFilteredFaturas(filteredByDate);
 
         const filtered = selectedFatura
-            ? filteredByTransportadora.filter(fatura => fatura.id === selectedFatura)
-            : filteredByTransportadora;
+            ? filteredByDate.filter(fatura => fatura.id === selectedFatura)
+            : filteredByDate;
 
         calcularTotais(filtered);
 
@@ -143,7 +153,10 @@ const FaturaChart = () => {
                 },
             ],
         });
-    }, [selectedTransportadora, selectedFatura, faturas]);
+
+        const totaisPorMesCalculados = calcularTotaisPorMes(filtered);
+        setTotaisPorMes(totaisPorMesCalculados);
+    }, [selectedTransportadora, selectedFatura, faturas, startDate, endDate]);
 
     const handleTransportadoraChange = (value) => {
         setSelectedTransportadora(value === "all" ? "" : value);
@@ -193,6 +206,26 @@ const FaturaChart = () => {
         return (returns / total) * 100;
     };
 
+    const calcularTotaisPorMes = (faturas) => {
+        const totaisPorMes = {};
+
+        faturas.forEach(fatura => {
+            const mesAno = new Date(fatura.dataFatura).toLocaleDateString('pt-BR', { year: 'numeric', month: '2-digit' });
+            if (!totaisPorMes[mesAno]) {
+                totaisPorMes[mesAno] = {
+                    totalFaturas: 0,
+                    totalPagoClientes: 0,
+                    diferenca: 0
+                };
+            }
+            totaisPorMes[mesAno].totalFaturas += parseFloat(fatura.valorTotalFatura);
+            totaisPorMes[mesAno].totalPagoClientes += fatura.ctes.reduce((cteAcc, cte) => cteAcc + parseFloat(cte.valorPagoCliente), 0);
+            totaisPorMes[mesAno].diferenca = totaisPorMes[mesAno].totalPagoClientes - totaisPorMes[mesAno].totalFaturas;
+        });
+
+        return totaisPorMes;
+    };
+
     return (
         <div>
             <title>Dashboard</title>
@@ -221,6 +254,20 @@ const FaturaChart = () => {
                     </SelectContent>
                 </Select>
             </div>
+            <div className='flex items-center mx-10 mt-5'>
+                <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Filtrar por Data:</h3>
+                <input
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className='mr-4'
+                />
+                <input
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                />
+            </div>
             {selectedTransportadora && (
                 <div className='flex items-center mt-5 mb-10 mx-10'>
                     <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Filtrar por Fatura:</h3>
@@ -245,9 +292,21 @@ const FaturaChart = () => {
 
             <div className='mt-5 mb-10 mx-10'>
                 <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Resumo:</h3>
-                <p>Valor Total das Faturas: R$ {totalValorFaturas}</p>
+                <p>Valor Total da Fatura: R$ {totalValorFaturas}</p>
                 <p>Valor Total Pago pelos Clientes: R$ {totalValorPagoClientes}</p>
                 <p>Diferença Total: R$ {diferencaTotal}</p>
+            </div>
+
+            <div className='mt-5 mb-10 mx-10'>
+                <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Resumo por Mês:</h3>
+                {Object.keys(totaisPorMes).map(mesAno => (
+                    <div key={mesAno} className='mb-4'>
+                        <h4 className='text-xl font-semibold'>{mesAno}</h4>
+                        <p>Valor Total das Faturas: R$ {totaisPorMes[mesAno].totalFaturas.toFixed(2)}</p>
+                        <p>Valor Total Pago pelos Clientes: R$ {totaisPorMes[mesAno].totalPagoClientes.toFixed(2)}</p>
+                        <p>Diferença: R$ {totaisPorMes[mesAno].diferenca.toFixed(2)}</p>
+                    </div>
+                ))}
             </div>
 
             <Bar data={chartData} options={{ plugins: { tooltip: { bodyFont: { size: 16 }, titleFont: { size: 18 } } } }} />
