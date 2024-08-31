@@ -17,6 +17,12 @@ import {
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { transportadoras as transportadorasList } from './Transport';
+import {
+    Popover,
+    PopoverTrigger,
+    PopoverContent,
+} from './ui/popover';
+import { Input } from './ui/input';
 
 Chart.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
@@ -254,18 +260,21 @@ const FaturaChart = () => {
                     </SelectContent>
                 </Select>
             </div>
-            <div className='flex items-center mx-10 mt-5'>
-                <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Filtrar por Data:</h3>
-                <input
+            <div className='flex gap-2 flex-col mx-10 mt-5'>
+                <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Filtrar por Período:</h3>
+                <h4 className='scroll-m-20 text-lg font-semibold tracking-tight mr-4'>Data Inicial:</h4>
+                <Input
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
-                    className='mr-4'
+                    className='w-1/3'
                 />
-                <input
+                <h4 className='scroll-m-20 text-lg font-semibold tracking-tight mr-4'>Data Final:</h4>
+                <Input
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
+                    className='w-1/3'
                 />
             </div>
             {selectedTransportadora && (
@@ -300,12 +309,17 @@ const FaturaChart = () => {
             <div className='mt-5 mb-10 mx-10'>
                 <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Resumo por Mês:</h3>
                 {Object.keys(totaisPorMes).map(mesAno => (
-                    <div key={mesAno} className='mb-4'>
-                        <h4 className='text-xl font-semibold'>{mesAno}</h4>
-                        <p>Valor Total das Faturas: R$ {totaisPorMes[mesAno].totalFaturas.toFixed(2)}</p>
-                        <p>Valor Total Pago pelos Clientes: R$ {totaisPorMes[mesAno].totalPagoClientes.toFixed(2)}</p>
-                        <p>Diferença: R$ {totaisPorMes[mesAno].diferenca.toFixed(2)}</p>
-                    </div>
+                    <Popover key={mesAno}>
+                        <PopoverTrigger asChild className='flex'>
+                            <button className='text-xl font-semibold text-green-700 hover:underline'>{mesAno}</button>
+                        </PopoverTrigger>
+                        <PopoverContent className='p-4 ml-10 bg-white shadow-lg rounded-lg w-full'>
+                            <h4 className='text-lg font-semibold'>{mesAno}</h4>
+                            <p>Valor Total das Faturas: R$ {totaisPorMes[mesAno].totalFaturas.toFixed(2)}</p>
+                            <p>Valor Total Pago pelos Clientes: R$ {totaisPorMes[mesAno].totalPagoClientes.toFixed(2)}</p>
+                            <p>Diferença: R$ {totaisPorMes[mesAno].diferenca.toFixed(2)}</p>
+                        </PopoverContent>
+                    </Popover>
                 ))}
             </div>
 
