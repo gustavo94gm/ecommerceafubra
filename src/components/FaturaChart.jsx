@@ -45,10 +45,11 @@ const FaturaChart = () => {
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
     const [totaisPorMes, setTotaisPorMes] = useState({});
-
+    const [totaisPorTransportadora, setTotaisPorTransportadora] = useState({});
     const [totalValorFaturas, setTotalValorFaturas] = useState(0);
     const [totalValorPagoClientes, setTotalValorPagoClientes] = useState(0);
     const [diferencaTotal, setDiferencaTotal] = useState(0);
+    const [showDetails, setShowDetails] = useState(false);
 
     const fetchTransportadoras = async () => {
         try {
@@ -160,7 +161,7 @@ const FaturaChart = () => {
             ],
         });
 
-        const totaisPorMesCalculados = calcularTotaisPorMes(filtered);
+        const totaisPorMesCalculados = calcularTotaisPorMes(filteredByTransportadora);
         setTotaisPorMes(totaisPorMesCalculados);
     }, [selectedTransportadora, selectedFatura, faturas, startDate, endDate]);
 
@@ -214,6 +215,7 @@ const FaturaChart = () => {
 
     const calcularTotaisPorMes = (faturas) => {
         const totaisPorMes = {};
+        const totaisPorTransportadora = {};
 
         faturas.forEach(fatura => {
             const mesAno = new Date(fatura.dataFatura).toLocaleDateString('pt-BR', { year: 'numeric', month: '2-digit' });
@@ -224,12 +226,32 @@ const FaturaChart = () => {
                     diferenca: 0
                 };
             }
+            if (!totaisPorTransportadora[mesAno]) {
+                totaisPorTransportadora[mesAno] = {};
+            }
+            if (!totaisPorTransportadora[mesAno][fatura.transportadora.nome]) {
+                totaisPorTransportadora[mesAno][fatura.transportadora.nome] = {
+                    totalFaturas: 0,
+                    totalPagoClientes: 0,
+                    diferenca: 0
+                };
+            }
+
             totaisPorMes[mesAno].totalFaturas += parseFloat(fatura.valorTotalFatura);
             totaisPorMes[mesAno].totalPagoClientes += fatura.ctes.reduce((cteAcc, cte) => cteAcc + parseFloat(cte.valorPagoCliente), 0);
             totaisPorMes[mesAno].diferenca = totaisPorMes[mesAno].totalPagoClientes - totaisPorMes[mesAno].totalFaturas;
+
+            totaisPorTransportadora[mesAno][fatura.transportadora.nome].totalFaturas += parseFloat(fatura.valorTotalFatura);
+            totaisPorTransportadora[mesAno][fatura.transportadora.nome].totalPagoClientes += fatura.ctes.reduce((cteAcc, cte) => cteAcc + parseFloat(cte.valorPagoCliente), 0);
+            totaisPorTransportadora[mesAno][fatura.transportadora.nome].diferenca = totaisPorTransportadora[mesAno][fatura.transportadora.nome].totalPagoClientes - totaisPorTransportadora[mesAno][fatura.transportadora.nome].totalFaturas;
         });
 
+        setTotaisPorTransportadora(totaisPorTransportadora);
         return totaisPorMes;
+    };
+
+    const toggleDetails = () => {
+        setShowDetails(!showDetails);
     };
 
     return (
@@ -299,12 +321,21 @@ const FaturaChart = () => {
                 </div>
             )}
 
-            <div className='mt-5 mb-10 mx-10'>
-                <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Resumo:</h3>
-                <p>Valor Total da Fatura: R$ {totalValorFaturas}</p>
-                <p>Valor Total Pago pelos Clientes: R$ {totalValorPagoClientes}</p>
-                <p>Diferença Total: R$ {diferencaTotal}</p>
-            </div>
+            {selectedFatura && (
+                <div className='mt-5 mb-10 mx-10'>
+                    <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Detalhes da Fatura Selecionada:</h3>
+                    {filteredFaturas.filter(fatura => fatura.id === selectedFatura).map(fatura => (
+                        <div key={fatura.id} className='p-4 bg-white shadow-lg rounded-lg'>
+                            <h4 className='text-lg font-semibold'>Fatura: {fatura.numeroDaFatura}</h4>
+                            <p>Data: {new Date(fatura.dataFatura).toLocaleDateString('pt-BR')}</p>
+                            <p>Transportadora: {transportadorasList.find(t => t.value === fatura.transportadora.nome)?.label || fatura.transportadora.nome}</p>
+                            <p>Valor Total da Fatura: R$ {parseFloat(fatura.valorTotalFatura).toFixed(2)}</p>
+                            <p>Valor Total Pago pelos Clientes: R$ {fatura.ctes.reduce((acc, cte) => acc + parseFloat(cte.valorPagoCliente), 0).toFixed(2)}</p>
+                            <p>Diferença: R$ {(fatura.ctes.reduce((acc, cte) => acc + parseFloat(cte.valorPagoCliente), 0) - parseFloat(fatura.valorTotalFatura)).toFixed(2)}</p>
+                        </div>
+                    ))}
+                </div>
+            )}
 
             <div className='mt-5 mb-10 mx-10'>
                 <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Resumo por Mês:</h3>
@@ -318,6 +349,22 @@ const FaturaChart = () => {
                             <p>Valor Total das Faturas: R$ {totaisPorMes[mesAno].totalFaturas.toFixed(2)}</p>
                             <p>Valor Total Pago pelos Clientes: R$ {totaisPorMes[mesAno].totalPagoClientes.toFixed(2)}</p>
                             <p>Diferença: R$ {totaisPorMes[mesAno].diferenca.toFixed(2)}</p>
+                            <div className='mt-4'>
+                                <h5 className='text-md font-semibold'>Detalhes por Transportadora:</h5>
+                                {Object.keys(totaisPorTransportadora[mesAno]).map(transportadora => (
+                                    <Popover key={transportadora}>
+                                        <PopoverTrigger asChild className='flex'>
+                                            <button className='text-md font-semibold text-blue-700 hover:underline'>{transportadorasList.find(t => t.value === transportadora)?.label || transportadora}</button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className='p-4 ml-10 bg-white shadow-lg rounded-lg w-full'>
+                                            <h6 className='text-md font-semibold'>{transportadorasList.find(t => t.value === transportadora)?.label || transportadora}</h6>
+                                            <p>Valor Total das Faturas: R$ {totaisPorTransportadora[mesAno][transportadora].totalFaturas.toFixed(2)}</p>
+                                            <p>Valor Total Pago pelos Clientes: R$ {totaisPorTransportadora[mesAno][transportadora].totalPagoClientes.toFixed(2)}</p>
+                                            <p>Diferença: R$ {totaisPorTransportadora[mesAno][transportadora].diferenca.toFixed(2)}</p>
+                                        </PopoverContent>
+                                    </Popover>
+                                ))}
+                            </div>
                         </PopoverContent>
                     </Popover>
                 ))}
