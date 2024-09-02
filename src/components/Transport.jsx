@@ -205,17 +205,6 @@ export default function Transport() {
             });
 
             if (response.status === 201) {
-                toast.success('Fatura cadastrada com sucesso', {
-                    position: "bottom-right",
-                    autoClose: 5000,
-                    hideProgressBar: false,
-                    closeOnClick: true,
-                    pauseOnHover: true,
-                    draggable: true,
-                    progress: undefined,
-                    theme: "colored",
-                    transition: Slide,
-                });
                 console.log('Fatura cadastrada:', response.data);
             }
         } catch (error) {
@@ -250,44 +239,77 @@ export default function Transport() {
             return;
         }
 
-        const selectedTransportadora = transportadoras.find(t => t.value === value);
-        if (!selectedTransportadora) {
-            toast.error('Transportadora não encontrada!', {
-                position: "bottom-right",
+        const loadingToast = toast("Cadastrando fatura...", {
+            position: "bottom-right",
+            theme: "colored",
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            transition: Slide,
+            isLoading: true,
+        });
+
+        try {
+            const selectedTransportadora = transportadoras.find(t => t.value === value);
+            if (!selectedTransportadora) {
+                toast.error('Transportadora não encontrada!', {
+                    position: "bottom-right",
+                    autoClose: 5000,
+                    hideProgressBar: false,
+                    closeOnClick: true,
+                    pauseOnHover: true,
+                    draggable: true,
+                    progress: undefined,
+                    theme: "colored",
+                    transition: Slide,
+                });
+                return;
+            }
+            const transportadoraId = selectedTransportadora.id;
+
+            const valorTotalFaturaNumerico = parseFloat(valorTotalFatura.replace(',', '.'));
+
+            const ctes = await Promise.all(files.map(async (file) => {
+                const { chave, valorCteTransportadora, nCT, UFEnv, xMunIni, UFFim, xMunFim } = file;
+                const { valorPagoCliente, idDoPedido, dataDoPedido, descontos } = await fetchIntelipostData(chave);
+                return {
+                    chave,
+                    valorCteTransportadora,
+                    valorPagoCliente,
+                    idDoPedido,
+                    dataDoPedido,
+                    nCT,
+                    UFEnv,
+                    xMunIni,
+                    UFFim,
+                    xMunFim,
+                    descontos
+                };
+            }));
+
+            await cadastrarFaturaComCtes(ctes, valorTotalFaturaNumerico, transportadoraId, numeroDaFatura, dataFatura);
+            toast.update(loadingToast, {
+                render: "Fatura cadastrada com sucesso!",
+                type: "success",
+                isLoading: false,
                 autoClose: 5000,
-                hideProgressBar: false,
                 closeOnClick: true,
                 pauseOnHover: true,
                 draggable: true,
-                progress: undefined,
-                theme: "colored",
-                transition: Slide,
             });
-            return;
+        } catch (error) {
+            toast.update(loadingToast, {
+                render: "Erro ao cadastrar fatura",
+                type: "error",
+                isLoading: false,
+                autoClose: 5000,
+                closeOnClick: true,
+                pauseOnHover: true,
+                draggable: true,
+            });
         }
-        const transportadoraId = selectedTransportadora.id;
-
-        const valorTotalFaturaNumerico = parseFloat(valorTotalFatura.replace(',', '.'));
-
-        const ctes = await Promise.all(files.map(async (file) => {
-            const { chave, valorCteTransportadora, nCT, UFEnv, xMunIni, UFFim, xMunFim } = file;
-            const { valorPagoCliente, idDoPedido, dataDoPedido, descontos } = await fetchIntelipostData(chave);
-            return {
-                chave,
-                valorCteTransportadora,
-                valorPagoCliente,
-                idDoPedido,
-                dataDoPedido,
-                nCT,
-                UFEnv,
-                xMunIni,
-                UFFim,
-                xMunFim,
-                descontos
-            };
-        }));
-
-        cadastrarFaturaComCtes(ctes, valorTotalFaturaNumerico, transportadoraId, numeroDaFatura, dataFatura);
     };
 
     return (
