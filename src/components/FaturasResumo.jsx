@@ -188,7 +188,7 @@ const FaturasResumo = () => {
                                         </Button>
                                     </DialogTrigger>
                                     {selectedFatura && selectedFatura.id === fatura.id && (
-                                        <DialogContent className='w-[90%]'>
+                                        <DialogContent className='w-[90%] h-screen overflow-auto'>
                                             <DialogTitle>Detalhes da Fatura {fatura.numeroDaFatura}</DialogTitle>
                                             <DialogDescription>
                                                 Informações detalhadas das CT-es da fatura.
