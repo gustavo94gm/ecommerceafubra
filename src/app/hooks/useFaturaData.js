@@ -5,6 +5,8 @@ export const useFaturaData = (transportadora, startDate, endDate) => {
     const [faturas, setFaturas] = useState([]);
     const [totaisPorMes, setTotaisPorMes] = useState({});
     const [totaisPorTransportadora, setTotaisPorTransportadora] = useState({});
+    const [resumoPorPeriodo, setResumoPorPeriodo] = useState(null);
+    const [faturasFiltradas, setFaturasFiltradas] = useState([]);
 
     useEffect(() => {
         const fetchFaturaData = async () => {
@@ -21,7 +23,13 @@ export const useFaturaData = (transportadora, startDate, endDate) => {
         };
 
         fetchFaturaData();
-    }, [transportadora, startDate, endDate]);
+    }, [transportadora]);
+
+    useEffect(() => {
+        if (startDate && endDate) {
+            calcularResumoPorPeriodo(faturas, startDate, endDate);
+        }
+    }, [faturas, startDate, endDate]);
 
     const calcularTotais = (faturas) => {
         const totaisPorMesCalculados = {};
@@ -60,5 +68,38 @@ export const useFaturaData = (transportadora, startDate, endDate) => {
         setTotaisPorTransportadora(totaisPorTransportadoraCalculados);
     };
 
-    return { faturas, totaisPorMes, totaisPorTransportadora };
+    const calcularResumoPorPeriodo = (faturas, startDate, endDate) => {
+        const faturasNoPeriodo = faturas.filter(fatura => {
+            const dataFatura = new Date(fatura.dataFatura);
+            return dataFatura >= new Date(startDate) && dataFatura <= new Date(endDate);
+        });
+
+        setFaturasFiltradas(faturasNoPeriodo);
+
+        const totaisPorTransportadora = faturasNoPeriodo.reduce((acc, fatura) => {
+            const transportadora = fatura.transportadora.nome;
+            if (!acc[transportadora]) {
+                acc[transportadora] = {
+                    totalFaturas: 0,
+                    totalPagoClientes: 0,
+                };
+            }
+            acc[transportadora].totalFaturas += parseFloat(fatura.valorTotalFatura);
+            acc[transportadora].totalPagoClientes += fatura.ctes.reduce((acc, cte) => acc + parseFloat(cte.valorPagoCliente), 0);
+            return acc;
+        }, {});
+
+        const totalFaturas = faturasNoPeriodo.reduce((acc, fatura) => acc + parseFloat(fatura.valorTotalFatura), 0).toFixed(2);
+        const totalPagoClientes = faturasNoPeriodo.reduce((acc, fatura) => acc + fatura.ctes.reduce((acc, cte) => acc + parseFloat(cte.valorPagoCliente), 0), 0).toFixed(2);
+        const diferenca = (totalPagoClientes - totalFaturas).toFixed(2);
+
+        setResumoPorPeriodo({
+            totaisPorTransportadora,
+            totalFaturas,
+            totalPagoClientes,
+            diferenca,
+        });
+    };
+
+    return { faturas, totaisPorMes, totaisPorTransportadora, resumoPorPeriodo, faturasFiltradas };
 };

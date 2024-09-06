@@ -18,7 +18,7 @@ const FaturaChart = () => {
     const [selectedFatura, setSelectedFatura] = useState('all');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
-    const { faturas, totaisPorMes, totaisPorTransportadora } = useFaturaData(selectedTransportadora, startDate, endDate);
+    const { faturas, totaisPorMes, totaisPorTransportadora, resumoPorPeriodo, faturasFiltradas } = useFaturaData(selectedTransportadora, startDate, endDate);
 
     useEffect(() => {
         setSelectedFatura('all');
@@ -26,10 +26,10 @@ const FaturaChart = () => {
 
     const filteredFaturas = useMemo(() => {
         if (selectedFatura === 'all') {
-            return faturas;
+            return faturasFiltradas;
         }
-        return faturas.filter(fatura => fatura.id === selectedFatura);
-    }, [faturas, selectedFatura]);
+        return faturasFiltradas.filter(fatura => fatura.id === selectedFatura);
+    }, [faturasFiltradas, selectedFatura]);
 
     const faturaChartData = useMemo(() => {
         const labels = filteredFaturas.map(fatura => fatura.numeroDaFatura);
@@ -200,6 +200,20 @@ const FaturaChart = () => {
                     className='w-1/3'
                 />
             </div>
+            {resumoPorPeriodo && (
+                <div className='ml-10 mt-5 p-4 border w-1/2 rounded-lg shadow-md'>
+                    <h3 className='text-xl font-semibold'>Resumo das Faturas no Período Selecionado ({new Date(startDate).toLocaleDateString(undefined, { timeZone: 'UTC' })} - {new Date(endDate).toLocaleDateString(undefined, { timeZone: 'UTC' })})</h3>
+                    {Object.keys(resumoPorPeriodo.totaisPorTransportadora).map(transportadora => {
+    const transportadoraLabel = transportadorasList.find(t => t.value === transportadora)?.label || transportadora;
+    return (
+        <p key={transportadora}>{transportadoraLabel}: R$ {resumoPorPeriodo.totaisPorTransportadora[transportadora].totalFaturas.toFixed(2)}</p>
+    );
+})}
+                    <p className='mt-5'>Valor total das faturas: R$ {resumoPorPeriodo.totalFaturas}</p>
+                    <p>Valor total pago pelos clientes: R$ {resumoPorPeriodo.totalPagoClientes}</p>
+                    <p>Diferença de valores: R$ {resumoPorPeriodo.diferenca}</p>
+                </div>
+            )}
             <ResumoPorMes totaisPorMes={totaisPorMes} totaisPorTransportadora={totaisPorTransportadora} transportadorasList={transportadorasList} />
             <div className='mx-10 mt-5'>
                 <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Gráfico de Faturas</h3>
