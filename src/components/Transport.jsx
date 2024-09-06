@@ -97,6 +97,11 @@ export const transportadoras = [
         id: 14,
         value: 'tw_transportes',
         label: 'TW Transportes',
+    },
+    {
+        id: 15,
+        value: 'transito_brasil',
+        label: 'Transito Brasil'
     }
 ]
 

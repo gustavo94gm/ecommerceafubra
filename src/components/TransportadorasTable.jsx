@@ -116,9 +116,7 @@ const TransportadorasTable = () => {
                             </TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{getTransportadoraLabel(cte.fatura.transportadora.nome)}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{cte.idDoPedido}</TableCell>
-                            <TableCell className="px-6 py-4 whitespace-nowrap">
-                                {benefitNames[cte.idDoPedido] || ''}
-                            </TableCell>
+                            <TableCell className="px-6 py-4 whitespace-nowrap">{cte.descontos || ''}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{cte.nCT}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{cte.UFEnv}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{cte.xMunIni}</TableCell>
