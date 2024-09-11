@@ -43,6 +43,11 @@ export default function Sidebar() {
                             >
                                 <Button className='mt-3'><Wallet size={25} className="mr-2" /> Faturas</Button>
                             </Link>
+                            <Link
+                                href="/produtos"
+                            >
+                                <Button className='mt-3'><Wallet size={25} className="mr-2" /> Produtos</Button>
+                            </Link>
                         </div>
                     </SheetContent>
                 </Sheet>
