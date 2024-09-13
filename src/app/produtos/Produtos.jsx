@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Bot } from 'lucide-react';
 
 const ProdutosComponent = () => {
     const [productId, setProductId] = useState('');
@@ -81,8 +82,9 @@ const ProdutosComponent = () => {
             {productData && (
                 <div className="mt-4">
                     <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0 mb-10">Retorno da Vtex com os dados do produto:</h2>
+                    <Button><Bot size={25} className="mr-2" />Gerar informações</Button>
                     {productData.map((item) => (
-                        <div key={item.Id} className="mb-4">
+                        <div key={item.Id} className="mb-4 mt-10">
                             <label htmlFor={`textarea-${item.Id}`} className="block text-sm font-medium text-gray-700">
                                 {item.Name}
                             </label>
