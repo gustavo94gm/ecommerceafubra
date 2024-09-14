@@ -5,9 +5,21 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Bot } from 'lucide-react';
 
+const fieldNames = {
+    Name: "Nome do Produto",
+    LinkId: "ID do Link",
+    Description: "Descrição",
+    DescriptionShort: "Descrição Curta",
+    KeyWords: "Palavras-chave",
+    Title: "Título",
+    CategoryId: "ID da Categoria",
+    BrandId: "ID da Marca"
+};
+
 const ProdutosComponent = () => {
     const [productId, setProductId] = useState('');
     const [productData, setProductData] = useState(null);
+    const [additionalProductData, setAdditionalProductData] = useState(null);
     const [editableData, setEditableData] = useState({});
     const [error, setError] = useState(null);
 
@@ -17,59 +29,121 @@ const ProdutosComponent = () => {
 
     const handleSearch = async () => {
         try {
-            const response = await fetch(`/api/vtex/getProduto?productId=${productId}`);
-            const data = await response.json();
-            if (response.ok) {
-                setProductData(data);
-                setEditableData(data.reduce((acc, item) => {
-                    acc[item.Id] = item.Value[0];
-                    return acc;
-                }, {}));
+            const [response1, response2] = await Promise.all([
+                fetch(`/api/vtex/getProduto?productId=${productId}`),
+                fetch(`/api/vtex/getDescricaoProduto?productId=${productId}`)
+            ]);
+
+            const data1 = await response1.json();
+            const data2 = await response2.json();
+
+            if (response1.ok && response2.ok) {
+                setProductData(data1);
+                setAdditionalProductData(data2);
+
+                const newEditableData = {};
+                Object.keys(fieldNames).forEach(field => {
+                    newEditableData[field] = data2[field] || '';
+                });
+
+                data1.forEach(item => {
+                    newEditableData[item.Id] = item.Value[0] || '';
+                });
+
+                setEditableData(newEditableData);
                 setError(null);
             } else {
                 setProductData(null);
+                setAdditionalProductData(null);
                 setEditableData({});
-                setError(data.error);
+                setError(data1.error || data2.error);
             }
         } catch (error) {
             setProductData(null);
+            setAdditionalProductData(null);
             setEditableData({});
             setError('Failed to fetch product');
         }
     };
 
-    const handleTextareaChange = (id, value) => {
+    const handleTextareaChange = (field, value) => {
         setEditableData(prevData => ({
             ...prevData,
-            [id]: value
+            [field]: value
         }));
     };
 
     const handleUpdate = async () => {
-        const updatedData = productData.map(item => ({
+        const updatedAdditionalProductData = {};
+        Object.keys(fieldNames).forEach(field => {
+            updatedAdditionalProductData[field] = editableData[field];
+        });
+
+        const updatedProductData = productData.map(item => ({
             Id: item.Id,
             Name: item.Name,
             Value: [editableData[item.Id]]
         }));
 
         try {
-            const response = await fetch('/api/vtex/postProduto', {
+            // Enviar additionalProductData para a API em route.js
+            const response1 = await fetch('/api/vtex/postProdutoDescricao', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ productData: updatedData })
+                body: JSON.stringify({ productId, ...updatedAdditionalProductData })
             });
 
-            const result = await response.json();
-            if (response.ok) {
-                alert('Product updated successfully');
-                console.log('Information updated:', result.data);
+            const result1 = await response1.json();
+            if (response1.ok) {
+                console.log('Additional product data updated successfully:', result1);
             } else {
-                console.log(`Failed to update product: ${result.error}`);
+                console.error('Failed to update additional product data:', result1.error);
+            }
+
+            // Enviar productData para a API em route.js-1
+            const response2 = await fetch('/api/vtex/postProduto', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ productData: updatedProductData })
+            });
+
+            const result2 = await response2.json();
+            if (response2.ok) {
+                console.log('Product data updated successfully:', result2);
+            } else {
+                console.error('Failed to update product data:', result2.error);
             }
         } catch (error) {
-            console.log('Failed to update product');
+            console.error('Failed to update data:', error);
+        }
+    };
+
+    const handleGenerateInfo = async () => {
+        try {
+            const response = await fetch('/api/openai/descricaoProduto/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ productData, additionalProductData })
+            });
+    
+            const result = await response.json();
+            if (response.ok) {
+                const generatedInfo = JSON.parse(result.generatedInfo);
+                setEditableData(prevData => ({
+                    ...prevData,
+                    ...generatedInfo
+                }));
+            } else {
+                console.error('Failed to generate product info:', result.error);
+            }
+        } catch (error) {
+            console.error('Failed to generate product info:', error);
         }
     };
 
@@ -82,21 +156,43 @@ const ProdutosComponent = () => {
             {productData && (
                 <div className="mt-4">
                     <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0 mb-10">Retorno da Vtex com os dados do produto:</h2>
-                    <Button><Bot size={25} className="mr-2" />Gerar informações</Button>
-                    {productData.map((item) => (
-                        <div key={item.Id} className="mb-4 mt-10">
-                            <label htmlFor={`textarea-${item.Id}`} className="block text-sm font-medium text-gray-700">
-                                {item.Name}
-                            </label>
-                            <Textarea
-                                id={`textarea-${item.Id}`}
-                                value={editableData[item.Id] || ''}
-                                onChange={(e) => handleTextareaChange(item.Id, e.target.value)}
-                                className="mt-1 block w-full"
-                            />
+                    <Button onClick={handleGenerateInfo}><Bot size={25} className="mr-2" />Gerar informações</Button>
+                    {additionalProductData && (
+                        <div className="mt-4">
+                            <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0 mb-10">Dados do produto:</h2>
+                            {Object.keys(fieldNames).map(field => (
+                                <div key={field} className={`mb-4 mt-5 ${field === 'CategoryId' || field === 'BrandId' ? 'hidden' : ''}`}>
+                                    <label htmlFor={`textarea-${field}`} className="block text-sm font-medium text-gray-700">
+                                        {fieldNames[field]}
+                                    </label>
+                                    <Textarea
+                                        id={`textarea-${field}`}
+                                        value={editableData[field] || ''}
+                                        onChange={(e) => handleTextareaChange(field, e.target.value)}
+                                        className="mt-1 block w-full"
+                                        disabled={field === 'CategoryId' || field === 'BrandId'}
+                                    />
+                                </div>
+                            ))}
                         </div>
-                    ))}
-                    <Button onClick={handleUpdate}>Enviar informações atualizadas</Button>
+                    )}
+                    <div className="mt-4">
+                        <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0 mb-10">Especificações do produto:</h2>
+                        {productData.map((item) => (
+                            <div key={item.Id} className="mb-4 mt-5">
+                                <label htmlFor={`textarea-${item.Id}`} className="block text-sm font-medium text-gray-700">
+                                    {item.Name}
+                                </label>
+                                <Textarea
+                                    id={`textarea-${item.Id}`}
+                                    value={editableData[item.Id] || ''}
+                                    onChange={(e) => handleTextareaChange(item.Id, e.target.value)}
+                                    className="mt-1 block w-full"
+                                />
+                            </div>
+                        ))}
+                    </div>
+                    <Button onClick={handleUpdate}>Enviar dados atualizados</Button>
                 </div>
             )}
         </div>
