@@ -1,3 +1,4 @@
+"use client"
 import React, { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -85,7 +86,6 @@ const ProdutosComponent = () => {
         }));
 
         try {
-            // Enviar additionalProductData para a API em route.js
             const response1 = await fetch('/api/vtex/postProdutoDescricao', {
                 method: 'POST',
                 headers: {
@@ -101,7 +101,6 @@ const ProdutosComponent = () => {
                 console.error('Failed to update additional product data:', result1.error);
             }
 
-            // Enviar productData para a API em route.js-1
             const response2 = await fetch('/api/vtex/postProduto', {
                 method: 'POST',
                 headers: {
@@ -121,28 +120,34 @@ const ProdutosComponent = () => {
         }
     };
 
-    const handleGenerateInfo = async () => {
+    const handleGenerateInfo = async (api) => {
         try {
-            const response = await fetch('/api/openai/descricaoProduto/', {
+            const response = await fetch(`/api/${api}/descricaoProduto`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({ productData, additionalProductData })
             });
-    
+
             const result = await response.json();
             if (response.ok) {
-                const generatedInfo = JSON.parse(result.generatedInfo);
-                setEditableData(prevData => ({
-                    ...prevData,
-                    ...generatedInfo
-                }));
+                const jsonStartIndex = result.generatedInfo.indexOf('{');
+                const jsonEndIndex = result.generatedInfo.lastIndexOf('}') + 1;
+                const jsonString = result.generatedInfo.substring(jsonStartIndex, jsonEndIndex);
+                const generatedInfo = JSON.parse(jsonString);
+
+                const newEditableData = { ...editableData };
+                generatedInfo.ProductInformation.forEach(item => {
+                    newEditableData[item.Id] = item.Value[0] || '';
+                });
+
+                setEditableData(newEditableData);
             } else {
-                console.error('Failed to generate product info:', result.error);
+                console.error(`Failed to generate product info with ${api}:`, result.error);
             }
         } catch (error) {
-            console.error('Failed to generate product info:', error);
+            console.error(`Failed to generate product info with ${api}:`, error);
         }
     };
 
@@ -155,7 +160,8 @@ const ProdutosComponent = () => {
             {productData && (
                 <div className="mt-4">
                     <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0 mb-10">Retorno da Vtex com os dados do produto:</h2>
-                    <Button onClick={handleGenerateInfo}><Bot size={25} className="mr-2" />Gerar informações</Button>
+                    <Button onClick={() => handleGenerateInfo('openai')}><Bot size={25} className="mr-2" />Gerar informações com OpenAI</Button>
+                    <Button onClick={() => handleGenerateInfo('gemini')} className='ml-2'><Bot size={25} className="mr-2" />Gerar informações com Gemini</Button>
                     {additionalProductData && (
                         <div className="mt-4">
                             <h2 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0 mb-10">Dados do produto:</h2>
