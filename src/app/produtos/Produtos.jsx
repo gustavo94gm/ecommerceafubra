@@ -9,7 +9,7 @@ const fieldNames = {
     Name: "Nome do Produto",
     LinkId: "ID do Link",
     Description: "Descrição",
-    DescriptionShort: "Descrição Curta",
+    MetaTagDescription: "Descrição Curta (MetaTagDescription)",
     KeyWords: "Palavras-chave",
     Title: "Título",
     CategoryId: "ID da Categoria",

@@ -27,7 +27,7 @@ export async function GET(request) {
             Name: productData.Name,
             LinkId: productData.LinkId,
             Description: productData.Description,
-            DescriptionShort: productData.DescriptionShort,
+            MetaTagDescription: productData.MetaTagDescription,
             KeyWords: productData.KeyWords,
             Title: productData.Title,
             CategoryId: productData.CategoryId,
