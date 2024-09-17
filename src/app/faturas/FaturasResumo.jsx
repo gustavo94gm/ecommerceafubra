@@ -1,5 +1,4 @@
 'use client';
-
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import axios from 'axios';
@@ -11,8 +10,8 @@ import { Pencil } from 'lucide-react';
 import 'react-toastify/dist/ReactToastify.css';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import { Label } from '@/components/ui/label';
-import { Input } from './ui/input';
-import { transportadoras } from './Transport';
+import { Input } from '@/components/ui/input';
+import { transportadoras } from '../../components/Transport';
 
 const SkeletonLoader = dynamic(() => import('@/components/Skeleton'), { ssr: false });
 

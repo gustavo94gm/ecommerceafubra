@@ -3,12 +3,12 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Bar } from 'react-chartjs-2';
 import { Chart, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from 'chart.js';
 import { useFaturaData } from '@/app/hooks/useFaturaData';
-import ResumoPorMes from '@/components/ResumoPorMes';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollUpButton, SelectScrollDownButton } from './ui/select';
-import { Input } from './ui/input';
+import ResumoPorMes from './ResumoPorMes';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectScrollUpButton, SelectScrollDownButton } from '../../components/ui/select';
+import { Input } from '../../components/ui/input';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { transportadoras as transportadorasList } from './Transport';
+import { transportadoras as transportadorasList } from '../../components/Transport';
 import { calculateDifference } from '@/utils/filterUtils';
 
 Chart.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
@@ -25,11 +25,28 @@ const FaturaChart = () => {
     }, [selectedTransportadora]);
 
     const filteredFaturas = useMemo(() => {
-        if (selectedFatura === 'all') {
-            return faturasFiltradas;
+        let filtered = faturas;
+
+        if (selectedTransportadora) {
+            filtered = filtered.filter(fatura => fatura.transportadora.nome === selectedTransportadora);
         }
-        return faturasFiltradas.filter(fatura => fatura.id === selectedFatura);
-    }, [faturasFiltradas, selectedFatura]);
+
+        if (selectedFatura !== 'all') {
+            filtered = filtered.filter(fatura => fatura.id === selectedFatura);
+        }
+
+        if (startDate && endDate) {
+            filtered = filtered.filter(fatura => {
+                const dataFatura = new Date(fatura.dataFatura);
+                return dataFatura >= new Date(startDate) && dataFatura <= new Date(endDate);
+            });
+        }
+
+        return filtered;
+    }, [faturas, selectedTransportadora, selectedFatura, startDate, endDate]);
+
+    useEffect(() => {
+    }, [filteredFaturas]);
 
     const faturaChartData = useMemo(() => {
         const labels = filteredFaturas.map(fatura => fatura.numeroDaFatura);
@@ -98,13 +115,14 @@ const FaturaChart = () => {
             const idDoPedido = cteChartData.idDoPedidoData[index];
             navigator.clipboard.writeText(idDoPedido).then(() => {
                 toast.success(`ID do Pedido copiado: ${idDoPedido}`, {
-                    position: "top-right",
+                    position: "bottom-right",
                     autoClose: 3000,
                     hideProgressBar: false,
                     closeOnClick: true,
                     pauseOnHover: true,
                     draggable: true,
                     progress: undefined,
+                    theme: "colored",
                     transition: Slide,
                 });
             });
@@ -174,14 +192,14 @@ const FaturaChart = () => {
                     </>
                 )}
                 {selectedFaturaDetails && (
-                <div className='mt-5 p-4 border w-1/2 rounded-lg shadow-md'>
-                    <h3 className='text-xl font-semibold'>Resumo da Fatura Selecionada</h3>
-                    <p>Fatura selecionada: {selectedFaturaDetails.numeroDaFatura}</p>
-                    <p>Valor total da fatura: R$ {selectedFaturaDetails.valorTotalFatura}</p>
-                    <p>Valor total pago pelos clientes: R$ {selectedFaturaDetails.valorTotalPagoClientes}</p>
-                    <p>Diferença de valores: R$ {selectedFaturaDetails.diferenca}</p>
-                </div>
-            )}
+                    <div className='mt-5 p-4 border w-1/2 rounded-lg shadow-md'>
+                        <h3 className='text-xl font-semibold'>Resumo da Fatura Selecionada</h3>
+                        <p>Fatura selecionada: {selectedFaturaDetails.numeroDaFatura}</p>
+                        <p>Valor total da fatura: R$ {selectedFaturaDetails.valorTotalFatura}</p>
+                        <p>Valor total pago pelos clientes: R$ {selectedFaturaDetails.valorTotalPagoClientes}</p>
+                        <p>Diferença de valores: R$ {selectedFaturaDetails.diferenca}</p>
+                    </div>
+                )}
             </div>
             <div className='flex gap-2 flex-col mx-10 mt-5'>
                 <h3 className='scroll-m-20 text-2xl font-semibold tracking-tight mr-4'>Filtrar por Período:</h3>
@@ -204,11 +222,11 @@ const FaturaChart = () => {
                 <div className='ml-10 mt-5 p-4 border w-1/2 rounded-lg shadow-md'>
                     <h3 className='text-xl font-semibold'>Resumo das Faturas no Período Selecionado ({new Date(startDate).toLocaleDateString(undefined, { timeZone: 'UTC' })} - {new Date(endDate).toLocaleDateString(undefined, { timeZone: 'UTC' })})</h3>
                     {Object.keys(resumoPorPeriodo.totaisPorTransportadora).map(transportadora => {
-    const transportadoraLabel = transportadorasList.find(t => t.value === transportadora)?.label || transportadora;
-    return (
-        <p key={transportadora}>{transportadoraLabel}: R$ {resumoPorPeriodo.totaisPorTransportadora[transportadora].totalFaturas.toFixed(2)}</p>
-    );
-})}
+                        const transportadoraLabel = transportadorasList.find(t => t.value === transportadora)?.label || transportadora;
+                        return (
+                            <p key={transportadora}>{transportadoraLabel}: R$ {resumoPorPeriodo.totaisPorTransportadora[transportadora].totalFaturas.toFixed(2)}</p>
+                        );
+                    })}
                     <p className='mt-5'>Valor total das faturas: R$ {resumoPorPeriodo.totalFaturas}</p>
                     <p>Valor total pago pelos clientes: R$ {resumoPorPeriodo.totalPagoClientes}</p>
                     <p>Diferença de valores: R$ {resumoPorPeriodo.diferenca}</p>

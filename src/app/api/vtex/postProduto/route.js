@@ -6,7 +6,6 @@ export async function POST(request) {
     const VTEX_API_APPKEY = process.env.VTEX_API_APPKEY;
     const VTEX_API_APPTOKEN = process.env.VTEX_API_APPTOKEN;
 
-    // Filtra os itens que possuem valores não vazios
     const filteredProductData = productData.filter(item => item.Value && item.Value.some(value => value.trim() !== ''));
 
     if (filteredProductData.length === 0) {

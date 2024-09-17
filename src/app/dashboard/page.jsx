@@ -1,6 +1,6 @@
 import Sidebar from "@/components/Menu";
 import React from "react";
-import FaturaChart from "@/components/FaturaChart";
+import FaturaChart from "./FaturaChart";
 
 export default function Dashboard() {
     return (

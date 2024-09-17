@@ -1,5 +1,5 @@
 import React from 'react';
-import FaturasResumo from '@/components/FaturasResumo';
+import FaturasResumo from './FaturasResumo';
 import Sidebar from '@/components/Menu';
 
 export default function Faturas() {

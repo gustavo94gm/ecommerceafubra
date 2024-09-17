@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
 import axios from 'axios';
 import useSWR from 'swr';
@@ -13,9 +13,9 @@ const fetcher = url => axios.get(url).then(res => res.data);
 
 const TransportadorasTable = () => {
     const { data: faturas, error } = useSWR('/api/getCte', fetcher);
-    const [benefitNames, setBenefitNames] = useState({});
     const [filter, setFilter] = useState(null);
     const [sortOrder, setSortOrder] = useState(null);
+    const [selectedTransportadora, setSelectedTransportadora] = useState(null);
 
     const formatValue = useCallback((value) => {
         if (typeof value === 'number') {
@@ -44,6 +44,10 @@ const TransportadorasTable = () => {
         setSortOrder(order);
     }, []);
 
+    const handleTransportadoraChange = useCallback((transportadora) => {
+        setSelectedTransportadora(transportadora);
+    }, []);
+
     const allCtes = useMemo(() => {
         if (!faturas) return [];
 
@@ -54,13 +58,17 @@ const TransportadorasTable = () => {
             });
         });
 
+        if (selectedTransportadora) {
+            ctes = ctes.filter(cte => cte.fatura.transportadora.nome === selectedTransportadora);
+        }
+
         ctes = filterCtes(ctes, filter, calculateDifference);
         ctes = sortCtes(ctes, sortOrder, calculateDifference);
 
         return ctes;
-    }, [faturas, filter, sortOrder]);
+    }, [faturas, filter, sortOrder, selectedTransportadora]);
 
-    if (error) return <div>Erro ao carregar dados + {error}</div>;
+    if (error) return <div>Erro ao carregar dados: {error}</div>;
     if (!faturas) return <div><SkeletonLoader /></div>;
 
     return (
@@ -70,7 +78,6 @@ const TransportadorasTable = () => {
                     <TableRow>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Número da Fatura</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Chave de acesso NF-e</TableCell>
-                        <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor Total da fatura</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor CTE</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor pago pelo cliente</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -78,7 +85,7 @@ const TransportadorasTable = () => {
                             <Popover>
                                 <PopoverTrigger asChild>
                                     <Button variant="ghost" size="sm" className="">
-                                        <Filter className="w-4 h-4" />
+                                        <Filter className="w-4 h-4 text-green-700" />
                                     </Button>
                                 </PopoverTrigger>
                                 <PopoverContent>
@@ -92,7 +99,30 @@ const TransportadorasTable = () => {
                                 </PopoverContent>
                             </Popover>
                         </TableCell>
-                        <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transportadora</TableCell>
+                        <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Transportadora
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="ghost" size="sm" className="">
+                                        <Filter className="w-4 h-4 text-green-700" />
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className='h-[18rem] overflow-auto'>
+                                    <div className="p-2 flex flex-col gap-1">
+                                        <Button variant="outline" onClick={() => handleTransportadoraChange(null)}>Todas</Button>
+                                        {transportadoras.map(transportadora => (
+                                            <Button
+                                                key={transportadora.value}
+                                                variant="outline"
+                                                onClick={() => handleTransportadoraChange(transportadora.value)}
+                                            >
+                                                {transportadora.label}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                </PopoverContent>
+                            </Popover>
+                        </TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID do pedido</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Benefícios</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Número CT-e</TableCell>
@@ -108,7 +138,6 @@ const TransportadorasTable = () => {
                         <TableRow key={cte.id}>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{cte.fatura.numeroDaFatura}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{cte.chave}</TableCell>
-                            <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.fatura.valorTotalFatura)}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorCteTransportadora)}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorPagoCliente)}</TableCell>
                             <TableCell className={`px-6 py-4 whitespace-nowrap ${getColorClass(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente))}`}>
