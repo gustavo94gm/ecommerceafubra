@@ -6,7 +6,7 @@ import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Check, ChevronsUpDown, CalendarIcon, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Label } from './ui/label';
+import { Label } from '@/components/ui/label';
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import {
     Command,
@@ -320,7 +320,6 @@ export default function Transport() {
     return (
         <div className="flex flex-col justify-center items-center">
             <ToastContainer />
-            <h1>Cadastro de faturas transportadoras</h1>
             <Dialog>
                 <DialogTrigger asChild>
                     <Button>Cadastrar Fatura</Button>

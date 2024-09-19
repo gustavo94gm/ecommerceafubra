@@ -2,7 +2,7 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/components/ui/table';
 import axios from 'axios';
 import useSWR from 'swr';
-import { transportadoras } from './Transport';
+import { transportadoras as transportadorasList } from '@/app/listaCtes/Transport';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Filter } from 'lucide-react';
@@ -32,7 +32,7 @@ const TransportadorasTable = () => {
     }, []);
 
     const getTransportadoraLabel = useCallback((value) => {
-        const transportadora = transportadoras.find(t => t.value === value);
+        const transportadora = transportadorasList.find(t => t.value === value);
         return transportadora ? transportadora.label : value;
     }, []);
 
@@ -76,15 +76,14 @@ const TransportadorasTable = () => {
             <Table className="min-w-full divide-y divide-gray-200">
                 <TableHeader className="bg-gray-50">
                     <TableRow>
-                        <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Número da Fatura</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Chave de acesso NF-e</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor CTE</TableCell>
                         <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor pago pelo cliente</TableCell>
-                        <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                        <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider flex flex-col">
                             Diferença entre valores pagos
                             <Popover>
                                 <PopoverTrigger asChild>
-                                    <Button variant="ghost" size="sm" className="">
+                                    <Button variant="ghost">
                                         <Filter className="w-4 h-4 text-green-700" />
                                     </Button>
                                 </PopoverTrigger>
@@ -110,7 +109,7 @@ const TransportadorasTable = () => {
                                 <PopoverContent className='h-[18rem] overflow-auto'>
                                     <div className="p-2 flex flex-col gap-1">
                                         <Button variant="outline" onClick={() => handleTransportadoraChange(null)}>Todas</Button>
-                                        {transportadoras.map(transportadora => (
+                                        {transportadorasList.map(transportadora => (
                                             <Button
                                                 key={transportadora.value}
                                                 variant="outline"
@@ -136,7 +135,6 @@ const TransportadorasTable = () => {
                 <TableBody className="bg-white divide-y divide-gray-200">
                     {allCtes.map((cte) => (
                         <TableRow key={cte.id}>
-                            <TableCell className="px-6 py-4 whitespace-nowrap">{cte.fatura.numeroDaFatura}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{cte.chave}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorCteTransportadora)}</TableCell>
                             <TableCell className="px-6 py-4 whitespace-nowrap">{formatValue(cte.valorPagoCliente)}</TableCell>

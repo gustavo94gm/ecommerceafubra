@@ -11,11 +11,11 @@ import 'react-toastify/dist/ReactToastify.css';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { transportadoras } from '../../components/Transport';
+import { transportadoras as transportadorasList } from '@/app/listaCtes/Transport';
 
-const SkeletonLoader = dynamic(() => import('@/components/Skeleton'), { ssr: false });
+const SkeletonLoader = dynamic(() => import('@/app/listaCtes/Skeleton'), { ssr: false });
 
-const FaturasResumo = () => {
+export default function FaturasResumo () {
     const [faturas, setFaturas] = useState([]);
     const [selectedFatura, setSelectedFatura] = useState(null);
     const [cteDetails, setCteDetails] = useState([]);
@@ -118,7 +118,7 @@ const FaturasResumo = () => {
     }, []);
 
     const getTransportadoraLabel = useCallback((value) => {
-        const transportadora = transportadoras.find(t => t.value === value);
+        const transportadora = transportadorasList.find(t => t.value === value);
         return transportadora ? transportadora.label : value;
     }, []);
 
@@ -169,7 +169,7 @@ const FaturasResumo = () => {
     return (
         <>
             <ToastContainer />
-            <div className="flex flex-col gap-4 mt-10">
+            <div className="flex flex-col gap-4 mt-10 p-10">
                 <title>Faturas</title>
                 {Object.keys(groupedFaturas).map((monthYear) => (
                     <div key={monthYear}>
@@ -273,5 +273,3 @@ const FaturasResumo = () => {
         </>
     );
 };
-
-export default FaturasResumo;

@@ -8,12 +8,12 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectI
 import { Input } from '../../components/ui/input';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { transportadoras as transportadorasList } from '../../components/Transport';
+import { transportadoras as transportadorasList } from '@/app/listaCtes/Transport';
 import { calculateDifference } from '@/utils/filterUtils';
 
 Chart.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
-const FaturaChart = () => {
+export default function FaturaChart () {
     const [selectedTransportadora, setSelectedTransportadora] = useState('');
     const [selectedFatura, setSelectedFatura] = useState('all');
     const [startDate, setStartDate] = useState('');
@@ -255,5 +255,3 @@ const FaturaChart = () => {
         </div>
     );
 };
-
-export default FaturaChart;
