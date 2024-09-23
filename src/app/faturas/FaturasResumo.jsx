@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { transportadoras as transportadorasList } from '@/app/listaCtes/Transport';
 
-const SkeletonLoader = dynamic(() => import('@/app/listaCtes/Skeleton'), { ssr: false });
+const SkeletonLoader = dynamic(() => import('./Skeleton'), { ssr: false });
 
 export default function FaturasResumo () {
     const [faturas, setFaturas] = useState([]);
@@ -23,6 +23,7 @@ export default function FaturasResumo () {
         valorPagoCliente: '',
     });
     const [cteId, setCteId] = useState(null);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -30,6 +31,7 @@ export default function FaturasResumo () {
             try {
                 const response = await axios.get('/api/getCte', { signal: controller.signal });
                 setFaturas(response.data);
+                setLoading(false);
             } catch (error) {
                 if (!axios.isCancel(error)) {
                     console.error('Erro ao carregar faturas:', error);
@@ -44,13 +46,14 @@ export default function FaturasResumo () {
         };
     }, []);
 
+    
     const handleEditClick = useCallback((cte) => {
         setCteId(cte.id);
         setFormData({
             valorPagoCliente: cte.valorPagoCliente,
         });
     }, []);
-
+    
     const handleFaturaClick = useCallback((cte) => {
         setSelectedFatura(cte);
         setFormData({
@@ -58,7 +61,7 @@ export default function FaturasResumo () {
         });
         setCteDetails(cte.ctes || []);
     }, []);
-
+    
     const handleInputChange = useCallback((e) => {
         const { id, value } = e.target;
         setFormData((prevData) => ({
@@ -66,17 +69,17 @@ export default function FaturasResumo () {
             [id]: value
         }));
     }, []);
-
+    
     const handleSubmit = useCallback(async (e) => {
         e.preventDefault();
         try {
             const { valorPagoCliente } = formData;
-
+            
             const response = await axios.put(`/api/updateCte`, {
                 id: cteId,
                 valorPagoCliente: parseFloat(valorPagoCliente)
             });
-
+            
             if (response.status === 200) {
                 toast.success('Valores do CT-e atualizados com sucesso', {
                     position: "bottom-right",
@@ -109,19 +112,19 @@ export default function FaturasResumo () {
             console.error('Erro ao atualizar CT-e no front:', error.message);
         }
     }, [cteId, formData]);
-
+    
     const formatValue = useCallback((value) => {
         if (typeof value === 'number') {
             return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
         return value;
     }, []);
-
+    
     const getTransportadoraLabel = useCallback((value) => {
         const transportadora = transportadorasList.find(t => t.value === value);
         return transportadora ? transportadora.label : value;
     }, []);
-
+    
     const getColorClass = useCallback((value) => {
         if (value < 0) {
             return 'text-red-500';
@@ -130,25 +133,25 @@ export default function FaturasResumo () {
         }
         return '';
     }, []);
-
+    
     const calculateTotal = useCallback((key) => {
         return cteDetails.reduce((total, cte) => {
             const value = cte[key];
             return total + (typeof value === 'number' ? value : 0);
         }, 0);
     }, [cteDetails]);
-
+    
     const calculateDifference = useCallback((valorCte, valorPagoCliente) => {
         return (valorPagoCliente - valorCte).toFixed(2);
     }, []);
-
+    
     const calculateTotalDifference = useCallback(() => {
         return cteDetails.reduce((total, cte) => {
             const difference = calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente);
             return total + parseFloat(difference);
         }, 0).toFixed(2);
     }, [cteDetails, calculateDifference]);
-
+    
     const groupFaturasByMonth = useCallback((faturas) => {
         return faturas.reduce((acc, fatura) => {
             const date = new Date(fatura.dataFatura);
@@ -162,10 +165,14 @@ export default function FaturasResumo () {
             return acc;
         }, {});
     }, []);
-
+    
     const sortedFaturas = useMemo(() => [...faturas].sort((a, b) => new Date(b.dataFatura) - new Date(a.dataFatura)), [faturas]);
     const groupedFaturas = useMemo(() => groupFaturasByMonth(sortedFaturas), [sortedFaturas, groupFaturasByMonth]);
-
+    
+    if (loading) {
+        return <SkeletonLoader />;
+    }
+    
     return (
         <>
             <ToastContainer />
