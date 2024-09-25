@@ -129,20 +129,28 @@ const ProdutosComponent = () => {
                 },
                 body: JSON.stringify({ productData, additionalProductData })
             });
-
+    
             const result = await response.json();
             if (response.ok) {
-                const jsonStartIndex = result.generatedInfo.indexOf('{');
-                const jsonEndIndex = result.generatedInfo.lastIndexOf('}') + 1;
-                const jsonString = result.generatedInfo.substring(jsonStartIndex, jsonEndIndex);
-                const generatedInfo = JSON.parse(jsonString);
-
+                const cleanedGeneratedInfo = result.generatedInfo.replace(/```json|```/g, '').trim();
+                const generatedInfo = JSON.parse(cleanedGeneratedInfo);
+    
                 const newEditableData = { ...editableData };
-                generatedInfo.ProductInformation.forEach(item => {
-                    newEditableData[item.Id] = item.Value[0] || '';
+                Object.keys(fieldNames).forEach(field => {
+                    if (generatedInfo[field] !== undefined) {
+                        newEditableData[field] = generatedInfo[field];
+                    }
                 });
-
+    
+                const productDetails = generatedInfo.ProductAttributes || [];
+    
+                const newProductData = productData.map(item => {
+                    const generatedItem = productDetails.find(detail => detail.Id === item.Id);
+                    return generatedItem ? { ...item, Value: generatedItem.Value } : item;
+                });
+    
                 setEditableData(newEditableData);
+                setProductData(newProductData);
             } else {
                 console.error(`Failed to generate product info with ${api}:`, result.error);
             }

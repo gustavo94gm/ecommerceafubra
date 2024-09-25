@@ -9,8 +9,8 @@ export async function POST(request) {
     const model = genAI.getGenerativeModel({
         model: "gemini-1.5-flash",
     });
-
-    const prompt = `Preencha as seguintes informações do produto com base nos dados fornecidos e responda em formato json:
+    console.log('Dados recebidos:', { productData, additionalProductData });
+    const prompt = `Complete as seguintes informações do produto com base nos dados fornecidos e responda em formato jsonm alguns campos estão vazios, você deve preenche-los. Você deve pegar essas informações do site do fabricante, Amazon, ou outro site relevante.:
     Informações adicionais: ${JSON.stringify(additionalProductData)}
     Produto: ${JSON.stringify(productData)}`;
 
