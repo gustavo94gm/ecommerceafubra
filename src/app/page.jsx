@@ -43,6 +43,12 @@ const cardData = [
         description: "Cadastro de Produtos",
         content: "Aqui você pode cadastrar informações de produtos utilizando IA.",
         footer: <Button><Link href='./produtos'>Cadastro de Produtos</Link></Button>,
+    },
+    {
+        title: "Diferença de Pagamentos",
+        description: "Resumos sobre pagamentos",
+        content: "Resumo de todas as faturas com as diferenças de pagamentos realizados.",
+        footer: <Button><Link href='./pagamentos'>Pagamentos</Link></Button>,
     }
 ];
 
@@ -69,11 +75,11 @@ export default function paginaInicial() {
             <title>Página Inicial</title>
             <Sidebar />
             <div className="flex-grow mt-10">
-                <h1 className="scroll-m-20 text-center text-4xl font-extrabold tracking-tight lg:text-5xl">
+                <h1 className="scroll-m-20 mt-28 text-center text-4xl font-extrabold tracking-tight lg:text-5xl">
                     Página Inicial
                 </h1>
                 <p className="text-2xl text-center">Bem-vindo ao sistema de controle</p>
-                <div className="mt-10 gap-10 mx-10 flex items-center justify-center max-xl:flex-wrap mb-10">
+                <div className="mt-10 gap-10 mx-10 flex items-center justify-center flex-wrap mb-10">
                     {cardData.map((data, index) => (
                         <CardComponent key={index} data={data} />
                     ))}

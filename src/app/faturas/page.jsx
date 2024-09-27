@@ -9,12 +9,14 @@ const FaturasResumo = dynamic(() => import('./FaturasResumo'), {
 
 export default function Faturas() {
   return (
-    <div>
+    <div className='flex'>
       <Sidebar />
-      <h1 className="text-center text-4xl font-extrabold tracking-tight lg:text-5xl">
-        Lista De Faturas de Transportadoras Separadas
-      </h1>
+      <div className='mt-28 p-10'>
+        <h1 className="text-center text-4xl font-extrabold tracking-tight lg:text-5xl">
+          Lista De Faturas de Transportadoras Separadas
+        </h1>
         <FaturasResumo />
+      </div>
     </div>
   );
 }

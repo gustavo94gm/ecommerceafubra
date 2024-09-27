@@ -7,17 +7,19 @@ const FaturaChart = dynamic(() => import('./FaturaChart'), {
     suspense: true,
     ssr: false,
     loading: () => <SkeletonLoader />,
-  });
+});
 
 export default function Dashboard() {
     return (
-        <div>
-            <Sidebar />
-            <div className="p-4">
-            <Suspense fallback={<SkeletonLoader />}>
-        <FaturaChart />
-      </Suspense>
+        <>
+            <div className="flex">
+                <Sidebar />
             </div>
-        </div>
+            <div className="p-4 mt-28">
+                <Suspense fallback={<SkeletonLoader />}>
+                    <FaturaChart />
+                </Suspense>
+            </div>
+        </>
     );
 }

@@ -15,7 +15,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <div className="gap-2">
+    <div className="gap-2 fixed z-20">
       {SHEET_SIDES.map((side) => (
         <Sheet key={side}>
           <SheetTrigger asChild>

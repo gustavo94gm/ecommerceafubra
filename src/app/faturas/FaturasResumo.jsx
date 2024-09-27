@@ -176,13 +176,13 @@ export default function FaturasResumo () {
     return (
         <>
             <ToastContainer />
-            <div className="flex flex-col gap-4 mt-10 p-10">
+            <div className="flex flex-col gap-4 p-10">
                 <title>Faturas</title>
                 {Object.keys(groupedFaturas).map((monthYear) => (
                     <div key={monthYear}>
                         <h2 className="text-xl font-bold mb-4">{monthYear}</h2>
                         {groupedFaturas[monthYear].map((fatura) => (
-                            <div key={fatura.id} className="border p-4 rounded shadow mb-4 w-[50%]">
+                            <div key={fatura.id} className="border p-4 rounded shadow mb-4 w-[65%]">
                                 <p className="leading-7">Fatura número: {fatura.numeroDaFatura}</p>
                                 <p className="leading-7">Transportadora: {getTransportadoraLabel(fatura.transportadora.nome)}</p>
                                 <p className="leading-7">Valor total da fatura: {formatValue(fatura.valorTotalFatura)}</p>
