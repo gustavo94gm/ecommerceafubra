@@ -2,7 +2,7 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, } from "@/components/ui/sheet";
 import Link from 'next/link';
-import { Menu, LayoutDashboard, Wallet, House, ScrollText, PackageSearch } from 'lucide-react';
+import { Menu, LayoutDashboard, Wallet, House, ScrollText, PackageSearch, CircleDollarSign } from 'lucide-react';
 
 export default function Sidebar() {
   const SHEET_SIDES = ["left"]
@@ -12,6 +12,7 @@ export default function Sidebar() {
     { href: "/dashboard", label: "Dashbord", icon: LayoutDashboard },
     { href: "/faturas", label: "Faturas", icon: Wallet },
     { href: "/produtos", label: "Produtos", icon: PackageSearch },
+    { href: "/pagamentos", label: "Pagamentos", icon: CircleDollarSign },
   ];
 
   return (

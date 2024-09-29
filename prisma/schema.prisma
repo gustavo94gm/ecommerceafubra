@@ -24,6 +24,7 @@ model Fatura {
   transportadora   Transportadoras @relation(fields: [transportadoraId], references: [id])
   transportadoraId Int
   ctes             Cte[]
+  enviada          Boolean?
 }
 
 model Cte {
