@@ -57,7 +57,7 @@ export default function Tabela() {
             });
 
             if (response.ok) {
-                setFaturas(prevFaturas => prevFaturas.map(fatura => 
+                setFaturas(prevFaturas => prevFaturas.map(fatura =>
                     fatura.id === id ? { ...fatura, enviada: checked } : fatura
                 ));
             } else {
@@ -71,40 +71,47 @@ export default function Tabela() {
 
     return (
         <div className='p-20 overflow-auto'>
-        <Table>
-            <TableHeader>
-                <TableRow>
-                    <TableHead>Transportadora</TableHead>
-                    <TableHead>Número da Fatura</TableHead>
-                    <TableHead>Valor da Fatura</TableHead>
-                    <TableHead>Data de Vencimento</TableHead>
-                    <TableHead>Fatura enviada ao financeiro?</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {error && (
+            <p className='mb-10'>* : Em desenvolvimento</p>
+            <Table>
+                <TableHeader>
                     <TableRow>
-                        <TableCell colSpan="5" className="text-center text-red-500">
-                            {error}
-                        </TableCell>
+                        <TableHead>Transportadora</TableHead>
+                        <TableHead>Número da Fatura</TableHead>
+                        <TableHead>Valor da Fatura</TableHead>
+                        <TableHead>Data de Vencimento</TableHead>
+                        <TableHead>Fatura enviada ao financeiro?</TableHead>
+                        <TableHead>Devoluções</TableHead>
+                        <TableHead>Frete Grátis</TableHead>
+                        <TableHead>Perda/Ganho</TableHead>
                     </TableRow>
-                )}
-                {faturas.map((fatura) => (
-                    <TableRow key={fatura.id}>
-                        <TableCell>{getTransportadoraLabel(fatura.transportadora.nome)}</TableCell>
-                        <TableCell>{fatura.numeroDaFatura}</TableCell>
-                        <TableCell>{formatValue(fatura.valorTotalFatura)}</TableCell>
-                        <TableCell>{new Date(fatura.dataFatura).toLocaleDateString('pt-BR')}</TableCell>
-                        <TableCell>
-                            <Checkbox 
-                                checked={fatura.enviada || false} 
-                                onCheckedChange={(checked) => handleCheckboxChange(fatura.id, checked)} 
-                            />
-                        </TableCell>
-                    </TableRow>
-                ))}
-            </TableBody>
-        </Table>
+                </TableHeader>
+                <TableBody>
+                    {error && (
+                        <TableRow>
+                            <TableCell colSpan="5" className="text-center text-red-500">
+                                {error}
+                            </TableCell>
+                        </TableRow>
+                    )}
+                    {faturas.map((fatura) => (
+                        <TableRow key={fatura.id}>
+                            <TableCell>{getTransportadoraLabel(fatura.transportadora.nome)}</TableCell>
+                            <TableCell>{fatura.numeroDaFatura}</TableCell>
+                            <TableCell>{formatValue(fatura.valorTotalFatura)}</TableCell>
+                            <TableCell>{new Date(fatura.dataFatura).toLocaleDateString('pt-BR')}</TableCell>
+                            <TableCell>
+                                <Checkbox
+                                    checked={fatura.enviada || false}
+                                    onCheckedChange={(checked) => handleCheckboxChange(fatura.id, checked)}
+                                />
+                            </TableCell>
+                            <TableCell>*</TableCell>
+                            <TableCell>*</TableCell>
+                            <TableCell>*</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
         </div>
     );
 }
