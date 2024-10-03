@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import axios from 'axios';
 
+function delay(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
 export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const marketplaceId = searchParams.get('marketplaceId');
@@ -26,6 +30,9 @@ export async function GET(request) {
         const createdAt = order ? order.createdAt : null;
 
         console.log('Response:', response.data);
+        
+        await delay(1000);
+
         return NextResponse.json({ freight, createdAt });
     } catch (error) {
         console.error(error.message);
