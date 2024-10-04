@@ -40,6 +40,10 @@ model Cte {
   xMunIni                String
   UFFim                  String
   xMunFim                String
+  dataDeEmissao          DateTime?
+  transportadora         String?
+  cnpjEmitente           String?
+  valorIcms              Float?
   faturaId               Int
   fatura                 Fatura  @relation(fields: [faturaId], references: [id])
 }

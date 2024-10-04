@@ -133,8 +133,12 @@ export default function Transport() {
                     const UFEnv = xmlDoc.getElementsByTagName("UFEnv")[0].textContent;
                     const xMunIni = xmlDoc.getElementsByTagName("xMunIni")[0].textContent;
                     const UFFim = xmlDoc.getElementsByTagName("UFFim")[0].textContent;
+                    const dataDeEmissao = xmlDoc.getElementsByTagName("dhEmi")[0].textContent;
+                    const transportadora = xmlDoc.getElementsByTagName('xNome')[0].textContent;
+                    const cnpjEmitente = xmlDoc.getElementsByTagName("CNPJ")[0].textContent;
+                    const valorIcms = parseFloat(xmlDoc.getElementsByTagName("vICMS")[0]?.textContent);
                     const xMunFim = xmlDoc.getElementsByTagName("xMunFim")[0].textContent;
-                    extractedFiles.push({ name: zipEntry.name, content, chave, valorCteTransportadora, nCT, UFEnv, xMunIni, UFFim, xMunFim });
+                    extractedFiles.push({ name: zipEntry.name, content, chave, valorCteTransportadora, nCT, UFEnv, xMunIni, UFFim, xMunFim, dataDeEmissao, transportadora, cnpjEmitente, valorIcms });
                 }
             });
             setFiles(extractedFiles);
@@ -277,7 +281,7 @@ export default function Transport() {
             const valorTotalFaturaNumerico = parseFloat(valorTotalFatura.replace(',', '.'));
 
             const ctes = await Promise.all(files.map(async (file) => {
-                const { chave, valorCteTransportadora, nCT, UFEnv, xMunIni, UFFim, xMunFim } = file;
+                const { chave, valorCteTransportadora, nCT, UFEnv, xMunIni, UFFim, xMunFim, dataDeEmissao, transportadora, cnpjEmitente, valorIcms } = file;
                 const { valorPagoCliente, idDoPedido, dataDoPedido, descontos } = await fetchIntelipostData(chave);
                 return {
                     chave,
@@ -288,6 +292,10 @@ export default function Transport() {
                     nCT,
                     UFEnv,
                     xMunIni,
+                    dataDeEmissao,
+                    transportadora,
+                    cnpjEmitente,
+                    valorIcms,
                     UFFim,
                     xMunFim,
                     descontos

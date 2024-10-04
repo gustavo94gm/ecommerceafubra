@@ -31,7 +31,7 @@ export async function GET(request) {
 
         console.log('Response:', response.data);
         
-        await delay(1000);
+        await delay(6000);
 
         return NextResponse.json({ freight, createdAt });
     } catch (error) {
