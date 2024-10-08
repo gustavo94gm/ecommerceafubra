@@ -81,15 +81,16 @@ export default function Impressao({ faturaId }) {
                             }
                             table {
                                 width: 100%;
+                                font-size: 11px;
                                 border-collapse: collapse;
                             }
                             th, td {
-                                border: 2px solid black;
+                                border: 1px solid black;
                                 padding: 3px;
                                 text-align: left;
                             }
                             tr {
-                                border: 2px solid black;
+                                border: 1px solid black;
                             }
                         </style>
                     </head>
@@ -145,7 +146,7 @@ export default function Impressao({ faturaId }) {
                             {ctes.map((cte) => (
                                 <tr key={cte.id}>
                                     <td>{formatDate(cte.dataDeEmissao)}</td>
-                                    <td>{cte.transportadora}</td>
+                                    <td style={{fontSize: `9px`}}>{cte.transportadora}</td>
                                     <td>{cte.cnpjEmitente}</td>
                                     <td>{cte.UFEnv}</td>
                                     <td>{cte.UFFim}</td>
