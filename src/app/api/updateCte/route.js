@@ -3,14 +3,15 @@ import { NextResponse } from 'next/server';
 
 export async function PUT(req, res) {
     try {
-        const { id, valorPagoCliente } = await req.json();
+        const { id, valorPagoCliente, tags } = await req.json();
 
-        console.log('Received data:', { id, valorPagoCliente });
+        console.log('Received data:', { id, valorPagoCliente, tags });
 
         const updatedCte = await prisma.cte.update({
             where: { id: parseInt(id, 10) },
             data: {
-                valorPagoCliente
+                valorPagoCliente,
+                tags
             }
         });
 

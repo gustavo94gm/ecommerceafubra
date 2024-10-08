@@ -28,7 +28,7 @@ model Fatura {
 }
 
 model Cte {
-  id                     Int     @id @default(autoincrement())
+  id                     Int       @id @default(autoincrement())
   chave                  String
   valorCteTransportadora Float
   valorPagoCliente       Float?
@@ -44,6 +44,7 @@ model Cte {
   transportadora         String?
   cnpjEmitente           String?
   valorIcms              Float?
+  tags                   String?
   faturaId               Int
-  fatura                 Fatura  @relation(fields: [faturaId], references: [id])
+  fatura                 Fatura    @relation(fields: [faturaId], references: [id])
 }

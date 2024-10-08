@@ -6,6 +6,7 @@ export async function GET() {
         const faturas = await prisma.fatura.findMany({
             include: {
                 transportadora: true,
+                ctes: true,
             },
         });
 

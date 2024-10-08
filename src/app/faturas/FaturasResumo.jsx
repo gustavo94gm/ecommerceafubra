@@ -10,6 +10,7 @@ import { Pencil } from 'lucide-react';
 import 'react-toastify/dist/ReactToastify.css';
 import { toast, ToastContainer, Slide } from 'react-toastify';
 import { Label } from '@/components/ui/label';
+import { Select, SelectTrigger, SelectItem, SelectContent, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { transportadoras as transportadorasList } from '@/app/listaCtes/Transport';
 import Impressao from './Impressao';
@@ -22,6 +23,7 @@ export default function FaturasResumo() {
     const [cteDetails, setCteDetails] = useState([]);
     const [formData, setFormData] = useState({
         valorPagoCliente: '',
+        tags: ''
     });
     const [cteId, setCteId] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -39,19 +41,17 @@ export default function FaturasResumo() {
                 }
             }
         };
-
         fetchFaturas();
-
         return () => {
             controller.abort();
         };
     }, []);
 
-
     const handleEditClick = useCallback((cte) => {
         setCteId(cte.id);
         setFormData({
             valorPagoCliente: cte.valorPagoCliente,
+            tags: cte.tags || ''
         });
     }, []);
 
@@ -59,6 +59,7 @@ export default function FaturasResumo() {
         setSelectedFatura(cte);
         setFormData({
             valorPagoCliente: cte.valorPagoCliente,
+            tags: cte.tags || ''
         });
         setCteDetails(cte.ctes || []);
     }, []);
@@ -71,16 +72,22 @@ export default function FaturasResumo() {
         }));
     }, []);
 
+    const handleTagChange = useCallback((value) => {
+        setFormData((prevData) => ({
+            ...prevData,
+            tags: value
+        }));
+    }, []);
+
     const handleSubmit = useCallback(async (e) => {
         e.preventDefault();
         try {
-            const { valorPagoCliente } = formData;
-
+            const { valorPagoCliente, tags } = formData;
             const response = await axios.put(`/api/updateCte`, {
                 id: cteId,
-                valorPagoCliente: parseFloat(valorPagoCliente)
+                valorPagoCliente: parseFloat(valorPagoCliente),
+                tags
             });
-
             if (response.status === 200) {
                 toast.success('Valores do CT-e atualizados com sucesso', {
                     position: "bottom-right",
@@ -100,7 +107,7 @@ export default function FaturasResumo() {
                             ...fatura,
                             ctes: fatura.ctes.map(cte => {
                                 if (cte.id === cteId) {
-                                    return { ...cte, valorPagoCliente: parseFloat(valorPagoCliente) };
+                                    return { ...cte, valorPagoCliente: parseFloat(valorPagoCliente), tags };
                                 }
                                 return cte;
                             })
@@ -217,6 +224,7 @@ export default function FaturasResumo() {
                                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Município Inicial</TableCell>
                                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>UF Final</TableCell>
                                                             <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Município Final</TableCell>
+                                                            <TableCell className='px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider'>Tags</TableCell>
                                                         </TableRow>
                                                     </TableHeader>
                                                     <TableBody>
@@ -250,6 +258,19 @@ export default function FaturasResumo() {
                                                                                         <Label htmlFor="valorPagoCliente">Valor pago pelo cliente</Label>
                                                                                         <Input id="valorPagoCliente" value={formData.valorPagoCliente || ''} onChange={handleInputChange} />
                                                                                     </div>
+                                                                                    <div className="mb-4">
+                                                                                        <Label htmlFor="tags">Tags</Label>
+                                                                                        <Select value={formData.tags || ''} onValueChange={handleTagChange}>
+                                                                                            <SelectTrigger className="w-full">
+                                                                                                <SelectValue placeholder="Selecione uma tag" />
+                                                                                            </SelectTrigger>
+                                                                                            <SelectContent>
+                                                                                                <SelectItem value="Frete Grátis">Frete Grátis</SelectItem>
+                                                                                                <SelectItem value="Devolução">Devolução</SelectItem>
+                                                                                                <SelectItem value="Desconto">Desconto</SelectItem>
+                                                                                            </SelectContent>
+                                                                                        </Select>
+                                                                                    </div>
                                                                                     <Button type="submit" className="btn btn-primary">Salvar</Button>
                                                                                 </form>
                                                                             </PopoverContent>
@@ -276,7 +297,7 @@ export default function FaturasResumo() {
                                             </DialogContent>
                                         )}
                                     </Dialog>
-                                    <Button className='ml-auto'><Impressao /></Button>
+                                    <Button className='ml-auto'><Impressao faturaId={fatura.id} /></Button>
                                 </div>
                             </div>
                         ))}
@@ -285,4 +306,4 @@ export default function FaturasResumo() {
             </div>
         </>
     );
-};
+}

@@ -1,3 +1,4 @@
+import React, { useState, useEffect } from 'react';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -8,9 +9,104 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
     AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+} from "@/components/ui/alert-dialog";
 
-export default function Impressao() {
+export default function Impressao({ faturaId }) {
+    const [ctes, setCtes] = useState([]);
+    const [showTable, setShowTable] = useState(false);
+
+    useEffect(() => {
+        fetchCtes(faturaId);
+    }, [faturaId]);
+
+    const fetchCtes = async (faturaId) => {
+        try {
+            const response = await fetch(`/api/getCtesByFaturaId?faturaId=${faturaId}`);
+            const data = await response.json();
+            console.log('Dados recebidos:', data);
+            if (response.ok) {
+                setCtes(data);
+            } else {
+                console.error('Erro ao buscar CT-es:', data.error);
+            }
+        } catch (error) {
+            console.error('Erro ao buscar CT-es:', error);
+        }
+    };
+
+    const formatDate = (dateString) => {
+        if (!dateString) return 'Data inválida';
+        const options = { year: 'numeric', month: '2-digit', day: '2-digit' };
+        return new Date(dateString).toLocaleDateString('pt-BR', options);
+    };
+
+    const formatNumber = (number) => {
+        return number ? number.toFixed(2).replace('.', ',') : '';
+    };
+
+    const calculateTotals = () => {
+        const totalIcms = ctes.reduce((sum, cte) => sum + cte.valorIcms, 0).toFixed(2);
+        const totalReceber = ctes.reduce((sum, cte) => sum + cte.valorCteTransportadora, 0).toFixed(2);
+        const totalCtes = ctes.length;
+        return { totalIcms, totalReceber, totalCtes };
+    };
+
+    const handlePrint = () => {
+        setShowTable(true);
+        setTimeout(() => {
+            const printContent = document.getElementById('printableTable').innerHTML;
+            const iframe = document.createElement('iframe');
+            iframe.style.position = 'absolute';
+            iframe.style.width = '0';
+            iframe.style.height = '0';
+            iframe.style.border = 'none';
+            document.body.appendChild(iframe);
+
+            const doc = iframe.contentWindow.document;
+            doc.open();
+            doc.write(`
+                <html>
+                    <head>
+                        <style>
+                            @media print {
+                                @page {
+                                    margin: 0;
+                                }
+                                body {
+                                    margin: 0.5cm;
+                                }
+                                header, footer, nav, aside {
+                                    display: none;
+                                }
+                            }
+                            table {
+                                width: 100%;
+                                border-collapse: collapse;
+                            }
+                            th, td {
+                                border: 2px solid black;
+                                padding: 3px;
+                                text-align: left;
+                            }
+                            tr {
+                                border: 2px solid black;
+                            }
+                        </style>
+                    </head>
+                    <body>${printContent}</body>
+                </html>
+            `);
+            doc.close();
+
+            iframe.contentWindow.focus();
+            iframe.contentWindow.print();
+
+            document.body.removeChild(iframe);
+            setShowTable(false);
+        }, 0);
+    };
+
+    const { totalIcms, totalReceber, totalCtes } = calculateTotals();
 
     return (
         <>
@@ -25,10 +121,65 @@ export default function Impressao() {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                        <AlertDialogAction>Imprimir</AlertDialogAction>
+                        <AlertDialogAction onClick={handlePrint}>Imprimir</AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            {showTable && (
+                <div id="printableTable" style={{ display: 'none' }}>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data de Emissão</th>
+                                <th>Transportadora</th>
+                                <th>CNPJ</th>
+                                <th>UF de Envio</th>
+                                <th>UF de Fim</th>
+                                <th>Valor ICMS</th>
+                                <th>Valor Final a Receber</th>
+                                <th>Número CT-e</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {ctes.map((cte) => (
+                                <tr key={cte.id}>
+                                    <td>{formatDate(cte.dataDeEmissao)}</td>
+                                    <td>{cte.transportadora}</td>
+                                    <td>{cte.cnpjEmitente}</td>
+                                    <td>{cte.UFEnv}</td>
+                                    <td>{cte.UFFim}</td>
+                                    <td>{formatNumber(cte.valorIcms)}</td>
+                                    <td>{formatNumber(cte.valorCteTransportadora)}</td>
+                                    <td>{cte.nCT}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colSpan="5"></td>
+                                <td>{formatNumber(parseFloat(totalIcms))}</td>
+                                <td>{formatNumber(parseFloat(totalReceber))}</td>
+                                <td>{totalCtes}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            )}
+
+            <style jsx global>{`
+                @media print {
+                    @page {
+                        margin: 0;
+                    }
+                    body {
+                        margin: 1cm;
+                    }
+                    header, footer, nav, aside {
+                        display: none;
+                    }
+                }
+            `}</style>
         </>
-    )
+    );
 }

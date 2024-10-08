@@ -69,6 +69,19 @@ export default function Tabela() {
         }
     };
 
+    const calculateTagValue = (fatura, tag) => {
+        if (!fatura.ctes) return 0;
+        return fatura.ctes
+            .filter(cte => cte.tags && cte.tags.toLowerCase().includes(tag.toLowerCase()))
+            .reduce((sum, cte) => sum + cte.valorCteTransportadora, 0);
+    };
+
+    const calculatePerdaGanho = (fatura) => {
+        if (!fatura.ctes) return 0;
+        const totalPagoClientes = fatura.ctes.reduce((sum, cte) => sum + (cte.valorPagoCliente || 0), 0);
+        return totalPagoClientes - fatura.valorTotalFatura;
+    };
+
     return (
         <div className='p-20 overflow-auto'>
             <p className='mb-10'>* : Em desenvolvimento</p>
@@ -88,7 +101,7 @@ export default function Tabela() {
                 <TableBody>
                     {error && (
                         <TableRow>
-                            <TableCell colSpan="5" className="text-center text-red-500">
+                            <TableCell colSpan="9" className="text-center text-red-500">
                                 {error}
                             </TableCell>
                         </TableRow>
@@ -105,9 +118,11 @@ export default function Tabela() {
                                     onCheckedChange={(checked) => handleCheckboxChange(fatura.id, checked)}
                                 />
                             </TableCell>
-                            <TableCell>*</TableCell>
-                            <TableCell>*</TableCell>
-                            <TableCell>*</TableCell>
+                            <TableCell>{formatValue(calculateTagValue(fatura, 'Devolução'))}</TableCell>
+                            <TableCell>{formatValue(calculateTagValue(fatura, 'Frete Grátis'))}</TableCell>
+                            <TableCell className={calculatePerdaGanho(fatura) < 0 ? 'text-red-500' : 'text-green-500'}>
+                                {formatValue(calculatePerdaGanho(fatura))}
+                            </TableCell>
                         </TableRow>
                     ))}
                 </TableBody>

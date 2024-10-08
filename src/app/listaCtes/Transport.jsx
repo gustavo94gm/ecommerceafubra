@@ -70,7 +70,7 @@ export const transportadoras = [
     {
         id: 9,
         value: 'pajucara',
-        label: 'Pajucara',
+        label: 'Pajuçara',
     },
     {
         id: 10,
