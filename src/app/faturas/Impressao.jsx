@@ -73,24 +73,33 @@ export default function Impressao({ faturaId }) {
                                     margin: 0;
                                 }
                                 body {
-                                    margin: 0.5cm;
+                                    margin: 1cm;
                                 }
                                 header, footer, nav, aside {
                                     display: none;
                                 }
-                            }
-                            table {
-                                width: 100%;
-                                font-size: 11px;
-                                border-collapse: collapse;
-                            }
-                            th, td {
-                                border: 1px solid black;
-                                padding: 3px;
-                                text-align: left;
-                            }
-                            tr {
-                                border: 1px solid black;
+                                table {
+                                    width: 100%;
+                                    font-size: 11px;
+                                    border-collapse: collapse;
+                                }
+                                th, td {
+                                    border: 1.5px solid black;
+                                    padding: 3px;
+                                    text-align: left;
+                                }
+                                tr {
+                                    border: 1.5px solid black;
+                                }
+                                thead, tfoot {
+                                    display: table-row-group;
+                                }
+                                tbody tr {
+                                    page-break-inside: avoid;
+                                }
+                                tbody tr:first-of-type {
+                                    margin-top: 10rem;
+                                }
                             }
                         </style>
                     </head>
@@ -146,7 +155,7 @@ export default function Impressao({ faturaId }) {
                             {ctes.map((cte) => (
                                 <tr key={cte.id}>
                                     <td>{formatDate(cte.dataDeEmissao)}</td>
-                                    <td style={{fontSize: `9px`}}>{cte.transportadora}</td>
+                                    <td style={{ fontSize: `9px` }}>{cte.transportadora}</td>
                                     <td>{cte.cnpjEmitente}</td>
                                     <td>{cte.UFEnv}</td>
                                     <td>{cte.UFFim}</td>
@@ -179,6 +188,7 @@ export default function Impressao({ faturaId }) {
                     header, footer, nav, aside {
                         display: none;
                     }
+                   
                 }
             `}</style>
         </>
