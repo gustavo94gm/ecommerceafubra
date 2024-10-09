@@ -33,3 +33,4 @@ jobs:
           context: .
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/myapp:latest
+          build-args: OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}

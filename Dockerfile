@@ -10,6 +10,9 @@ RUN pnpm install
 
 COPY . .
 
+ARG OPENAI_API_KEY
+ENV OPENAI_API_KEY=${OPENAI_API_KEY}
+
 RUN pnpm prisma generate
 
 RUN pnpm build
