@@ -34,7 +34,4 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/myapp:latest
           build-args: OPENAI_API_KEY=${{ secrets.OPENAI_API_KEY }}
-          build-args: GUMGA_TOKEN=${GUMGA_TOKEN}
-          build-args: API_KEY=${API_KEY}
-          build-args: VTEX_API_APPKEY=${VTEX_API_APPTOKEN}
-          build-args: VTEX_API_APPTOKEN=${VTEX_API_APPTOKEN}
+          
