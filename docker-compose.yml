@@ -7,11 +7,19 @@ services:
       dockerfile: Dockerfile
       args:
         - OPENAI_API_KEY=${OPENAI_API_KEY}
+        - GUMGA_TOKEN=${GUMGA_TOKEN}
+        - API_KEY=${API_KEY}
+        - VTEX_API_APPKEY=${VTEX_API_APPTOKEN}
+        - VTEX_API_APPTOKEN=${VTEX_API_APPTOKEN}
     ports:
       - "3000:3000"
     environment:
       - NODE_ENV=production
       - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GUMGA_TOKEN=${GUMGA_TOKEN}
+      - API_KEY=${API_KEY}
+      - VTEX_API_APPKEY=${VTEX_API_APPTOKEN}
+      - VTEX_API_APPTOKEN=${VTEX_API_APPTOKEN}
     volumes:
       - .:/app
     command: pnpm start
