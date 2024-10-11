@@ -22,6 +22,10 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
+      - name: Check Secrets
+        run: echo ${{ secrets.OPENAI_API_KEY }} ${{ secrets.GUMGA_TOKEN }} ${{ secrets.API_KEY }}
+
+
       - name: Set up pnpm
         uses: pnpm/action-setup@v2
         with:
