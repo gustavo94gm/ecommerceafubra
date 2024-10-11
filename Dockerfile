@@ -1,18 +1,18 @@
 FROM node:18-alpine AS base
 
+FROM base AS deps
+
+RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 RUN npm install -g pnpm
-
-EXPOSE 3000
-
-FROM base AS deps
 
 WORKDIR /app
 
 COPY prisma ./prisma
 
-COPY package.json pnpm-lock.yaml* ./
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm ci
 
 RUN pnpm install --frozen-lockfile
 
@@ -52,6 +52,6 @@ EXPOSE 3000
 
 ENV PORT=3000
 
-ENV HOSTNAME="0.0.0.0"
+CMD HOSTNAME="0.0.0.0"
 
 CMD ["pnpm", "start"]
