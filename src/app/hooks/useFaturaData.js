@@ -21,15 +21,9 @@ export const useFaturaData = (transportadora, startDate, endDate) => {
                 console.error('Erro ao buscar dados das faturas:', error.message);
             }
         };
-
+    
         fetchFaturaData();
-    }, [transportadora]);
-
-    useEffect(() => {
-        if (startDate && endDate) {
-            calcularResumoPorPeriodo(faturas, startDate, endDate);
-        }
-    }, [faturas, startDate, endDate]);
+    }, [transportadora, startDate, endDate]);
 
     const calcularTotais = (faturas) => {
         const totaisPorMesCalculados = {};

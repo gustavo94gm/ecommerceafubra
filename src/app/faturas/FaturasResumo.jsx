@@ -102,7 +102,7 @@ export default function FaturasResumo() {
                 });
                 console.log('CT-e atualizado:', response.data);
                 setFaturas(prevFaturas => prevFaturas.map(fatura => {
-                    if (fatura.id === selectedFatura.id) {
+                    if (fatura.id === selectedFatura?.id) {
                         return {
                             ...fatura,
                             ctes: fatura.ctes.map(cte => {
@@ -119,7 +119,7 @@ export default function FaturasResumo() {
         } catch (error) {
             console.error('Erro ao atualizar CT-e no front:', error.message);
         }
-    }, [cteId, formData]);
+    }, [cteId, formData, selectedFatura?.id]);
 
     const formatValue = useCallback((value) => {
         if (typeof value === 'number') {

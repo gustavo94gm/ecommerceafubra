@@ -1,25 +1,25 @@
-version: '3.8'
+version: '3.7'
 
 services:
-  app:
+  your_service_name:
+    image: your_image_name
     build:
       context: .
-      dockerfile: Dockerfile
-      args:
-        - OPENAI_API_KEY=${OPENAI_API_KEY}
-        - GUMGA_TOKEN=${GUMGA_TOKEN}
-        - API_KEY=${API_KEY}
-        - VTEX_API_APPKEY=${VTEX_API_APPTOKEN}
-        - VTEX_API_APPTOKEN=${VTEX_API_APPTOKEN}
-    ports:
-      - "3000:3000"
-    environment:
-      - NODE_ENV=production
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - GUMGA_TOKEN=${GUMGA_TOKEN}
-      - API_KEY=${API_KEY}
-      - VTEX_API_APPKEY=${VTEX_API_APPTOKEN}
-      - VTEX_API_APPTOKEN=${VTEX_API_APPTOKEN}
-    volumes:
-      - .:/app
-    command: pnpm start
+    secrets:
+      - openai_api_key
+      - gumga_token
+      - api_key
+      - vtex_api_appkey
+      - vtex_api_apptoken
+
+secrets:
+  openai_api_key:
+    external: true
+  gumga_token:
+    external: true
+  api_key:
+    external: true
+  vtex_api_appkey:
+    external: true
+  vtex_api_apptoken:
+    external: true
