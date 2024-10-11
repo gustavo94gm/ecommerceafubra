@@ -12,7 +12,6 @@ WORKDIR /app
 COPY prisma ./prisma
 
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm ci
 
 RUN pnpm install --frozen-lockfile
 
