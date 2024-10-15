@@ -2,19 +2,23 @@ version: '3.7'
 
 services:
   your_service_name:
-    image: your_image_name
+    image: ecommerceafubra
     build:
       context: .
     secrets:
-      - openai_api_key
       - gumga_token
       - api_key
       - vtex_api_appkey
       - vtex_api_apptoken
+    environment:
+      GUMGA_TOKEN: /run/secrets/gumga_token
+      API_KEY: /run/secrets/api_key
+      VTEX_API_APPKEY: /run/secrets/vtex_api_appkey
+      VTEX_API_APPTOKEN: /run/secrets/vtex_api_apptoken
+    ports:
+      - "3000:3000"
 
 secrets:
-  openai_api_key:
-    external: true
   gumga_token:
     external: true
   api_key:
