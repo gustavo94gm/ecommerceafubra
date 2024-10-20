@@ -1,4 +1,4 @@
-version: '3.7'
+version: '3.9'
 
 services:
   your_service_name:
@@ -15,8 +15,13 @@ services:
       API_KEY: /run/secrets/api_key
       VTEX_API_APPKEY: /run/secrets/vtex_api_appkey
       VTEX_API_APPTOKEN: /run/secrets/vtex_api_apptoken
+      DATABASE_URL: file:./base.db
     ports:
       - "3000:3000"
+    volumes:
+      - ./base.db:/app/base.db:rw
+      - .:/app
+      - /app/node_modules
 
 secrets:
   gumga_token:

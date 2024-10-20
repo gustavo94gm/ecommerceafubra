@@ -11,7 +11,7 @@ export const useFaturaData = (transportadora, startDate, endDate) => {
     useEffect(() => {
         const fetchFaturaData = async () => {
             try {
-                const response = await axios.get('/api/getFaturasDashboard', {
+                const response = await axios.get('/api/getFaturasPagamentos', {
                     params: { transportadora, startDate, endDate }
                 });
                 const faturas = response.data;
