@@ -11,7 +11,7 @@ export const useFaturaData = (transportadora, startDate, endDate) => {
     useEffect(() => {
         const fetchFaturaData = async () => {
             try {
-                const response = await axios.get('/api/getFaturasPagamentos', {
+                const response = await axios.get('/api/getFaturasDashboard', {
                     params: { transportadora, startDate, endDate }
                 });
                 const faturas = response.data;
@@ -24,6 +24,12 @@ export const useFaturaData = (transportadora, startDate, endDate) => {
     
         fetchFaturaData();
     }, [transportadora, startDate, endDate]);
+
+    useEffect(() => {
+        if (startDate && endDate) {
+            calcularResumoPorPeriodo(faturas, startDate, endDate);
+        }
+    }, [faturas, startDate, endDate]);
 
     const calcularTotais = (faturas) => {
         const totaisPorMesCalculados = {};
