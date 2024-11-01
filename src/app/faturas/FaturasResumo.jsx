@@ -23,6 +23,7 @@ export default function FaturasResumo() {
     const [cteDetails, setCteDetails] = useState([]);
     const [formData, setFormData] = useState({
         valorPagoCliente: '',
+        idDoPedido: '',
         tags: ''
     });
     const [cteId, setCteId] = useState(null);
@@ -51,6 +52,7 @@ export default function FaturasResumo() {
         setCteId(cte.id);
         setFormData({
             valorPagoCliente: cte.valorPagoCliente,
+            idDoPedido: cte.idDoPedido,
             tags: cte.tags || ''
         });
     }, []);
@@ -59,6 +61,7 @@ export default function FaturasResumo() {
         setSelectedFatura(cte);
         setFormData({
             valorPagoCliente: cte.valorPagoCliente,
+            idDoPedido: cte.idDoPedido,
             tags: cte.tags || ''
         });
         setCteDetails(cte.ctes || []);
@@ -82,10 +85,11 @@ export default function FaturasResumo() {
     const handleSubmit = useCallback(async (e) => {
         e.preventDefault();
         try {
-            const { valorPagoCliente, tags } = formData;
+            const { valorPagoCliente, idDoPedido, tags } = formData;
             const response = await axios.put(`/api/updateCte`, {
                 id: cteId,
                 valorPagoCliente: parseFloat(valorPagoCliente),
+                idDoPedido: idDoPedido,
                 tags
             });
             if (response.status === 200) {
@@ -259,6 +263,10 @@ export default function FaturasResumo() {
                                                                                         <Input id="valorPagoCliente" value={formData.valorPagoCliente || ''} onChange={handleInputChange} />
                                                                                     </div>
                                                                                     <div className="mb-4">
+                                                                                        <Label htmlFor="idDoPedido">ID do pedido</Label>
+                                                                                        <Input id="idDoPedido" value={formData.idDoPedido || ''} onChange={handleInputChange} />
+                                                                                    </div>
+                                                                                    <div className="mb-4">
                                                                                         <Label htmlFor="tags">Tags</Label>
                                                                                         <Select value={formData.tags || ''} onValueChange={handleTagChange}>
                                                                                             <SelectTrigger className="w-full">
@@ -267,7 +275,7 @@ export default function FaturasResumo() {
                                                                                             <SelectContent>
                                                                                                 <SelectItem value="Frete Grátis">Frete Grátis</SelectItem>
                                                                                                 <SelectItem value="Devolução">Devolução</SelectItem>
-                                                                                                <SelectItem value="Desconto">Desconto</SelectItem>
+                                                                                                <SelectItem value="Remessa">Remessa</SelectItem>
                                                                                             </SelectContent>
                                                                                         </Select>
                                                                                     </div>

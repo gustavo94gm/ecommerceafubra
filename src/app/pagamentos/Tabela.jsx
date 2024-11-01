@@ -95,6 +95,7 @@ export default function Tabela() {
                         <TableHead>Fatura enviada ao financeiro?</TableHead>
                         <TableHead>Devoluções</TableHead>
                         <TableHead>Frete Grátis</TableHead>
+                        <TableHead>Remessa</TableHead>
                         <TableHead>Perda/Ganho</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -120,6 +121,7 @@ export default function Tabela() {
                             </TableCell>
                             <TableCell>{formatValue(calculateTagValue(fatura, 'Devolução'))}</TableCell>
                             <TableCell>{formatValue(calculateTagValue(fatura, 'Frete Grátis'))}</TableCell>
+                            <TableCell>{formatValue(calculateTagValue(fatura, 'Remessa'))}</TableCell>
                             <TableCell className={calculatePerdaGanho(fatura) < 0 ? 'text-red-500' : 'text-green-500'}>
                                 {formatValue(calculatePerdaGanho(fatura))}
                             </TableCell>
