@@ -85,9 +85,12 @@ export default function paginaInicial() {
                     ))}
                 </div>
             </div>
-            <div className="mt-auto mb-0 bg-gray-200 m-5 flex h-auto min-h-16 text-center items-center justify-center rounded-[5px]">
-                <h4 className="scroll-m-20 text-xl font-semibold tracking-tight">
+            <div className="mt-auto mb-4 bg-gray-200 m-5 flex h-auto min-h-16 text-center items-center justify-center flex-col rounded-[5px]">
+                <h4 className="scroll-m-20 text-xl font-semibold tracking-tight p-2">
                     Se você tiver alguma dúvida, sugestão de correção, possível nova funcionalidade ou enfrantando algum problema, consulte a documentação ou entre em contato com o suporte.
+                </h4>
+                <h4 className="scroll-m-20 text-xl font-semibold tracking-tight p-1">
+                    Desenvolvido por Gustavo Mueller [ECO]
                 </h4>
             </div>
         </div>

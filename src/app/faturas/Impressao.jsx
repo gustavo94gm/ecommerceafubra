@@ -53,8 +53,14 @@ export default function Impressao({ faturaId }) {
     const totalReceber = ctes
       .reduce((sum, cte) => sum + cte.valorCteTransportadora, 0)
       .toFixed(2);
+    const totalPis = ctes
+      .reduce((sum, cte) => sum + (cte.valorCteTransportadora - cte.valorIcms - (cte.valorCteTransportadora - cte.valorIcms) * 0.9835), 0)
+      .toFixed(2);
+    const totalCofins = ctes
+      .reduce((sum, cte) => sum + (cte.valorCteTransportadora - cte.valorIcms - (cte.valorCteTransportadora - cte.valorIcms) * 0.924), 0)
+      .toFixed(2);
     const totalCtes = ctes.length;
-    return { totalIcms, totalReceber, totalCtes };
+    return { totalIcms, totalReceber, totalPis, totalCofins, totalCtes };
   };
 
   const handlePrint = () => {
@@ -122,7 +128,7 @@ export default function Impressao({ faturaId }) {
     }, 0);
   };
 
-  const { totalIcms, totalReceber, totalCtes } = calculateTotals();
+  const { totalIcms, totalReceber, totalCtes, totalPis, totalCofins } = calculateTotals();
 
   return (
     <>
@@ -198,7 +204,9 @@ export default function Impressao({ faturaId }) {
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan="7"></td>
+                <td colSpan="5"></td>
+                <td>{formatNumber(parseFloat(totalPis))}</td>
+                <td>{formatNumber(parseFloat(totalCofins))}</td>
                 <td>{formatNumber(parseFloat(totalIcms))}</td>
                 <td>{formatNumber(parseFloat(totalReceber))}</td>
                 <td>{totalCtes}</td>
