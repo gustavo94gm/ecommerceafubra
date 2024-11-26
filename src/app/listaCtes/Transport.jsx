@@ -33,6 +33,7 @@ import axios from "axios";
 import { toast, ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Calendar } from "@/components/ui/calendar";
+import { useCadastrarFatura } from "@/app/hooks/api";
 
 export const transportadoras = [
   {
@@ -123,6 +124,7 @@ export default function Transport() {
   const [dataFatura, setDataFatura] = useState(new Date());
   const [date, setDate] = React.useState(null);
   const [openPopover, setOpenPopover] = useState(false);
+  const cadastrarFaturaMutation = useCadastrarFatura();
 
   const handleFileChange = async (event) => {
     const file = event.target.files[0];
@@ -308,29 +310,11 @@ export default function Transport() {
       files.length === 0 ||
       !dataFatura
     ) {
-      toast.info("Preencha todos os campos corretamente!", {
-        position: "bottom-right",
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: "colored",
-        transition: Slide,
-      });
+      toast.info("Preencha todos os campos corretamente!");
       return;
     }
 
     const loadingToast = toast("Cadastrando fatura...", {
-      position: "bottom-right",
-      theme: "colored",
-      hideProgressBar: false,
-      closeOnClick: true,
-      pauseOnHover: true,
-      draggable: true,
-      progress: undefined,
-      transition: Slide,
       isLoading: true,
     });
 
@@ -339,20 +323,9 @@ export default function Transport() {
         (t) => t.value === value
       );
       if (!selectedTransportadora) {
-        toast.error("Transportadora não encontrada!", {
-          position: "bottom-right",
-          autoClose: 5000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-          progress: undefined,
-          theme: "colored",
-          transition: Slide,
-        });
+        toast.error("Transportadora não encontrada!");
         return;
       }
-      const transportadoraId = selectedTransportadora.id;
 
       const valorTotalFaturaNumerico = parseFloat(
         valorTotalFatura.replace(",", ".")
@@ -395,13 +368,13 @@ export default function Transport() {
         })
       );
 
-      await cadastrarFaturaComCtes(
+      await cadastrarFaturaMutation.mutateAsync({
         ctes,
-        valorTotalFaturaNumerico,
-        transportadoraId,
+        valorTotalFatura: valorTotalFaturaNumerico,
+        transportadoraId: selectedTransportadora.id,
         numeroDaFatura,
         dataFatura
-      );
+      })
       toast.update(loadingToast, {
         render: "Fatura cadastrada com sucesso!",
         type: "success",
