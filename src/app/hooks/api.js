@@ -1,43 +1,55 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import axios from 'axios'
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 
-export const useCtes = () => {
+export const useTransportadoras = () => {
   return useQuery({
-    queryKey: ['ctes'],
+    queryKey: ["transportadora"],
     queryFn: async () => {
-      const { data } = await axios.get('/api/getCte')
-      return data
-    }
-  })
-}
-
-export const useIntelipostData = (chave) => {
-  return useQuery({
-    queryKey: ['intelipost', chave],
-    queryFn: async () => {
-      const { data } = await axios.get(`/api/intelipost/getPedidoByChave?chave=${chave}`)
-      return data
+      const response = await fetch("/api/getTransportadoras");
+      if (!response.ok) {
+        throw new Error("Erro ao buscar transportadoras");
+      }
+      const data = await response.json();
+      return data || [];
     },
-    enabled: !!chave
-  })
-}
+    initialData: [],
+  });
+};
 
 export const useCadastrarFatura = () => {
-  const queryClient = useQueryClient()
-  
+  const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: async ({ctes, valorTotalFatura, transportadoraId, numeroDaFatura, dataFatura}) => {
-      const { data } = await axios.post('/api/postChave', {
-        ctes,
-        valorTotalFatura,
-        transportadoraId,
-        numeroDaFatura,
-        dataFatura
-      })
-      return data
+    mutationFn: async ({
+      ctes,
+      valorTotalFatura,
+      transportadoraId,
+      numeroDaFatura,
+      dataFatura,
+      pdfFatura,
+    }) => {
+      const response = await fetch("/api/cadastrarFatura", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ctes,
+          valorTotalFatura,
+          transportadoraId,
+          numeroDaFatura,
+          dataFatura,
+          pdfFatura,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Erro ao cadastrar fatura");
+      }
+
+      return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['ctes'] })
-    }
-  })
-}
+      queryClient.invalidateQueries({ queryKey: ["faturas"] });
+    },
+    initialData: [],
+  });
+};

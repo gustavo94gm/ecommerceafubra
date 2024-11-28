@@ -1,3 +1,4 @@
+"use client";
 import React, { useState, useMemo, useCallback } from "react";
 import {
   Table,
@@ -6,7 +7,6 @@ import {
   TableCell,
   TableBody,
 } from "@/components/ui/table";
-import { transportadoras as transportadorasList } from "@/app/listaCtes/Transport";
 import {
   Popover,
   PopoverTrigger,
@@ -16,23 +16,34 @@ import { Button } from "@/components/ui/button";
 import { Filter } from "lucide-react";
 import SkeletonLoader from "./Skeleton";
 import { calculateDifference, filterCtes, sortCtes } from "@/utils/filterUtils";
-import { useCtes } from '@/app/hooks/api'
+import { useTransportadoras, useCadastrarFatura } from "@/app/hooks/api";
 
 const TransportadorasTable = () => {
-    const { data: faturas, error, isLoading } = useCtes()
+  const { data: faturas = [], error, isLoading } = useCadastrarFatura();
+  const {
+    data: transportadoras = [],
+    error: errorTransportadoras,
+    isLoading: isLoadingTransportadoras,
+  } = useTransportadoras();
+
   const [filter, setFilter] = useState(null);
   const [sortOrder, setSortOrder] = useState(null);
   const [selectedTransportadora, setSelectedTransportadora] = useState(null);
   const [marketplaceFilter, setMarketplaceFilter] = useState(null);
 
-const getMarketplaceType = useCallback((orderId) => {
+  const getMarketplaceType = useCallback((orderId) => {
     if (!orderId) return "outros";
-    if (orderId.includes("Dev") || (orderId.includes("Remessa")) || orderId.includes("Devolucao")) return "devolucao";
+    if (
+      orderId.includes("Dev") ||
+      orderId.includes("Remessa") ||
+      orderId.includes("Devolucao")
+    )
+      return "devolucao";
     if (orderId.endsWith("-01")) return "site";
     if (/^\d+$/.test(orderId)) return "mercadolivre";
     if (/^[a-zA-Z0-9]+$/.test(orderId)) return "shopee";
     return "outros";
-}, []);
+  }, []);
 
   const formatValue = useCallback((value) => {
     if (typeof value === "number") {
@@ -51,11 +62,6 @@ const getMarketplaceType = useCallback((orderId) => {
     return "";
   }, []);
 
-  const getTransportadoraLabel = useCallback((value) => {
-    const transportadora = transportadorasList.find((t) => t.value === value);
-    return transportadora ? transportadora.label : value;
-  }, []);
-
   const handleFilterChange = useCallback((newFilter) => {
     setFilter(newFilter);
   }, []);
@@ -69,18 +75,20 @@ const getMarketplaceType = useCallback((orderId) => {
   }, []);
 
   const allCtes = useMemo(() => {
-    if (!faturas) return [];
+    if (!faturas?.length) return [];
 
     let ctes = [];
     faturas.forEach((fatura) => {
-      fatura.ctes.forEach((cte) => {
-        ctes.push({ ...cte, fatura });
-      });
+      if (fatura?.ctes) {
+        fatura.ctes.forEach((cte) => {
+          ctes.push({ ...cte, fatura });
+        });
+      }
     });
 
     if (selectedTransportadora) {
       ctes = ctes.filter(
-        (cte) => cte.fatura.transportadora.nome === selectedTransportadora
+        (cte) => cte.fatura?.transportadora?.nome === selectedTransportadora
       );
     }
 
@@ -103,8 +111,8 @@ const getMarketplaceType = useCallback((orderId) => {
     getMarketplaceType,
   ]);
 
-  if (error) return <div>Erro ao carregar dados: {error.message}</div>
-  if (isLoading) return <SkeletonLoader />
+  if (isLoading || isLoadingTransportadoras) return <SkeletonLoader />;
+  if (error || errorTransportadoras) return <div>Erro ao carregar dados</div>;
 
   return (
     <div className="p-10">
@@ -180,7 +188,7 @@ const getMarketplaceType = useCallback((orderId) => {
                     >
                       Todas
                     </Button>
-                    {transportadorasList.map((transportadora) => (
+                    {transportadoras.map((transportadora) => (
                       <Button
                         key={transportadora.value}
                         variant="outline"

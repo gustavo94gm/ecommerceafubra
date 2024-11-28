@@ -1,16 +1,28 @@
-import { NextResponse } from 'next/server';
-import prisma from "@/utils/database";
+import { prisma } from "@/utils/database";
+import { NextResponse } from "next/server";
+import { getTransportadoraDisplayName } from "@/constants/transportadoras";
 
-export async function GET(request) {
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
     try {
         const transportadoras = await prisma.transportadoras.findMany({
-            select: {
-                nome: true,
-            },
+            orderBy: {
+                nome: 'asc'
+            }
         });
-        return NextResponse.json(transportadoras, { status: 200 });
+
+        const formattedTransportadoras = transportadoras.map(transportadora => ({
+            ...transportadora,
+            displayName: getTransportadoraDisplayName(transportadora.nome)
+        }));
+
+        return NextResponse.json(formattedTransportadoras, { status: 200 });
     } catch (error) {
-        console.error('Erro ao buscar transportadoras:', error);
-        return NextResponse.json({ error: 'Erro ao buscar transportadoras' }, { status: 500 });
+        console.error("Erro ao buscar transportadoras:", error);
+        return NextResponse.json(
+            { error: "Falha ao buscar transportadoras" }, 
+            { status: 500 }
+        );
     }
 }

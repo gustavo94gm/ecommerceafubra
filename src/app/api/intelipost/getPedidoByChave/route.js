@@ -1,6 +1,6 @@
+import { prisma } from "@/utils/database"; // Corrigido: importação do prisma
 import { NextResponse } from 'next/server';
 import axios from 'axios';
-import prisma from '@/utils/database';
 
 export async function GET(request) {
     const { searchParams } = new URL(request.url);
@@ -22,6 +22,7 @@ export async function GET(request) {
         const salesOrderNumber = shipmentOrder?.sales_order_number;
 
         if (salesOrderNumber !== null && salesOrderNumber !== undefined) {
+            // Atualiza o CTE com o ID do pedido
             await prisma.cte.updateMany({
                 where: { chave },
                 data: {

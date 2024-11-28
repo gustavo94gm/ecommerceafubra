@@ -34,8 +34,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { transportadoras as transportadorasList } from "@/app/listaCtes/Transport";
 import Impressao from "./Impressao";
+import { getTransportadoraDisplayName } from "@/constants/transportadoras";
+import { FileText } from "lucide-react";
 
 const SkeletonLoader = dynamic(() => import("./Skeleton"), { ssr: false });
 
@@ -71,6 +72,29 @@ export default function FaturasResumo() {
       controller.abort();
     };
   }, []);
+
+  const ViewPDFButton = ({ pdfBase64 }) => {
+    const handleViewPDF = () => {
+      if (pdfBase64) {
+        const byteCharacters = atob(pdfBase64);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        const blob = new Blob([byteArray], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+      }
+    };
+  
+    return pdfBase64 ? (
+      <Button onClick={handleViewPDF} variant="outline" size="sm">
+        <FileText className="w-4 h-4 mr-2" />
+        Ver PDF
+      </Button>
+    ) : null;
+  };
 
   const handleEditClick = useCallback((cte) => {
     setCteId(cte.id);
@@ -169,8 +193,7 @@ export default function FaturasResumo() {
   }, []);
 
   const getTransportadoraLabel = useCallback((value) => {
-    const transportadora = transportadorasList.find((t) => t.value === value);
-    return transportadora ? transportadora.label : value;
+    return getTransportadoraDisplayName(value);
   }, []);
 
   const getColorClass = useCallback((value) => {

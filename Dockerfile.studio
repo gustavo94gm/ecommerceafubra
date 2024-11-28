@@ -1,0 +1,17 @@
+FROM node:18-alpine
+
+WORKDIR /app
+
+RUN apk add --no-cache postgresql-client
+
+RUN npm install -g pnpm
+
+COPY package.json pnpm-lock.yaml ./
+COPY prisma ./prisma
+
+RUN pnpm install
+RUN pnpm prisma generate
+
+EXPOSE 5555
+
+CMD sh -c "while ! nc -z db 5432; do sleep 1; done && pnpm prisma studio --port 5555 --hostname 0.0.0.0 --browser none"

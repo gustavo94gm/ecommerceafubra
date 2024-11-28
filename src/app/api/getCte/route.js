@@ -1,14 +1,14 @@
-import prisma from "@/utils/database";
+import { prisma } from "@/utils/database";
 import { NextResponse } from "next/server";
 
-export async function GET(request) {
+export async function GET() {
     try {
         const faturas = await prisma.fatura.findMany({
             include: {
                 ctes: true,
                 transportadora: true,
             },
-        });
+        }) || [];
 
         return NextResponse.json(faturas, { status: 200 });
     } catch (error) {

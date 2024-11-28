@@ -6,25 +6,30 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./base.db"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model Transportadoras {
   id      Int      @id @default(autoincrement())
   nome    String
   faturas Fatura[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Fatura {
-  id               Int             @id @default(autoincrement())
-  numeroDaFatura   String
-  valorTotalFatura Float
-  dataFatura       DateTime
-  transportadora   Transportadoras @relation(fields: [transportadoraId], references: [id])
+  id                Int      @id @default(autoincrement())
+  numeroDaFatura    String
+  valorTotalFatura  Float
+  dataFatura        DateTime
   transportadoraId Int
+  transportadora   Transportadoras @relation(fields: [transportadoraId], references: [id])
   ctes             Cte[]
-  enviada          Boolean?
+  enviada          Boolean  @default(false)
+  pdfFatura        Bytes    @db.ByteA
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }
 
 model Cte {

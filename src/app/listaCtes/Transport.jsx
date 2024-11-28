@@ -29,90 +29,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import axios from "axios";
 import { toast, ToastContainer, Slide } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Calendar } from "@/components/ui/calendar";
-import { useCadastrarFatura } from "@/app/hooks/api";
-
-export const transportadoras = [
-  {
-    id: 1,
-    value: "bauer_express",
-    label: "Bauer Express",
-  },
-  {
-    id: 2,
-    value: "braspress",
-    label: "Braspress",
-  },
-  {
-    id: 3,
-    value: "carvalima_transportes",
-    label: "Carvalima Transportes",
-  },
-  {
-    id: 4,
-    value: "farrapos",
-    label: "Farrapos",
-  },
-  {
-    id: 5,
-    value: "direcional",
-    label: "Direcional",
-  },
-  {
-    id: 6,
-    value: "eu_entrego",
-    label: "Eu Entrego",
-  },
-  {
-    id: 7,
-    value: "jet_express",
-    label: "J&T Express",
-  },
-  {
-    id: 8,
-    value: "mercado_livre",
-    label: "Mercado Livre",
-  },
-  {
-    id: 9,
-    value: "pajucara",
-    label: "Pajuçara",
-  },
-  {
-    id: 10,
-    value: "paulineris",
-    label: "Paulineris",
-  },
-
-  {
-    id: 11,
-    value: "rodonaves",
-    label: "Rodonaves",
-  },
-  {
-    id: 12,
-    value: "total_express",
-    label: "Total Express",
-  },
-  {
-    id: 13,
-    value: "transporte_generoso",
-    label: "Transporte Generoso",
-  },
-  {
-    id: 14,
-    value: "tw_transportes",
-    label: "TW Transportes",
-  },
-  {
-    id: 15,
-    value: "transito_brasil",
-    label: "Transito Brasil",
-  },
-];
+import { useTransportadoras, useCadastrarFatura } from "@/app/hooks/api";
+import { getTransportadoraDisplayName } from "@/constants/transportadoras";
+import axios from "axios";
 
 export default function Transport() {
   const [files, setFiles] = useState([]);
@@ -124,7 +46,67 @@ export default function Transport() {
   const [dataFatura, setDataFatura] = useState(new Date());
   const [date, setDate] = React.useState(null);
   const [openPopover, setOpenPopover] = useState(false);
+  const [pdfFile, setPdfFile] = useState(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [originalFileSize, setOriginalFileSize] = useState(null);
+
+  const {
+    data: transportadoras,
+    isLoading: transportadorasLoading,
+    error: transportadorasError,
+  } = useTransportadoras();
+
   const cadastrarFaturaMutation = useCadastrarFatura();
+
+  const optimizePDF = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    setPdfLoading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("pdf", file);
+
+      const response = await fetch("/api/compressPDF", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Falha na compressão do PDF");
+      }
+
+      const result = await response.json();
+
+      const compressedBytes = Buffer.from(result.compressedPDF, "base64");
+      const compressedFile = new File([compressedBytes], file.name, {
+        type: "application/pdf",
+      });
+
+      const originalSize = file.size / 1024 / 1024;
+      const finalSize = compressedFile.size / 1024 / 1024;
+      const compressionRate = result.compressionRate;
+
+      if (finalSize >= originalSize) {
+        toast.warning("Não foi possível comprimir mais o arquivo");
+        setPdfFile(file);
+        setOriginalFileSize(file.size);
+        return;
+      }
+
+      toast.success(
+        `PDF comprimido com sucesso! Redução de ${compressionRate}%`
+      );
+      setPdfFile(compressedFile);
+      setOriginalFileSize(file.size);
+    } catch (error) {
+      console.error("Erro ao otimizar PDF:", error);
+      toast.error("Erro ao comprimir PDF. Por favor, tente novamente.");
+    } finally {
+      setPdfLoading(false);
+    }
+  };
 
   const handleFileChange = async (event) => {
     const file = event.target.files[0];
@@ -267,64 +249,36 @@ export default function Transport() {
     }
   };
 
-  const cadastrarFaturaComCtes = async (
-    ctes,
-    valorTotalFatura,
-    transportadoraId,
-    numeroDaFatura,
-    dataFatura
-  ) => {
-    try {
-      const response = await axios.post("/api/postChave", {
-        ctes,
-        valorTotalFatura,
-        transportadoraId,
-        numeroDaFatura,
-        dataFatura,
-      });
-
-      if (response.status === 201) {
-        console.log("Fatura cadastrada:", response.data);
-      }
-    } catch (error) {
-      console.error("Erro ao cadastrar fatura:", error.message);
-      toast.error("Erro ao cadastrar fatura", {
-        position: "bottom-right",
-        autoClose: 5000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        progress: undefined,
-        theme: "colored",
-        transition: Slide,
-      });
-    }
-  };
-
   const handleSubmit = async () => {
     if (
       !value ||
       !numeroDaFatura ||
       !valorTotalFatura ||
       files.length === 0 ||
-      !dataFatura
+      !dataFatura ||
+      !pdfFile
     ) {
-      toast.info("Preencha todos os campos corretamente!");
+      toast.info(
+        "Preencha todos os campos corretamente e anexe o PDF da fatura!"
+      );
       return;
     }
 
-    const loadingToast = toast("Cadastrando fatura...", {
-      isLoading: true,
-    });
+    const loadingToast = toast("Cadastrando fatura...", { isLoading: true });
 
     try {
-      const selectedTransportadora = transportadoras.find(
-        (t) => t.value === value
+      const selectedTransportadora = transportadoras?.find(
+        (t) => t.id.toString() === value
       );
       if (!selectedTransportadora) {
         toast.error("Transportadora não encontrada!");
         return;
+      }
+
+      let pdfBase64 = null;
+      if (pdfFile) {
+        const buffer = await pdfFile.arrayBuffer();
+        pdfBase64 = Buffer.from(buffer).toString("base64");
       }
 
       const valorTotalFaturaNumerico = parseFloat(
@@ -373,8 +327,10 @@ export default function Transport() {
         valorTotalFatura: valorTotalFaturaNumerico,
         transportadoraId: selectedTransportadora.id,
         numeroDaFatura,
-        dataFatura
-      })
+        dataFatura,
+        pdfFatura: pdfBase64,
+      });
+
       toast.update(loadingToast, {
         render: "Fatura cadastrada com sucesso!",
         type: "success",
@@ -386,7 +342,7 @@ export default function Transport() {
       });
     } catch (error) {
       toast.update(loadingToast, {
-        render: "Erro ao cadastrar fatura",
+        render: `Erro ao cadastrar fatura: ${error.message}`,
         type: "error",
         isLoading: false,
         autoClose: 5000,
@@ -421,11 +377,16 @@ export default function Transport() {
                     role="combobox"
                     aria-expanded={open}
                     className="w-full justify-between pl-2"
+                    disabled={transportadorasLoading}
                   >
-                    {value
-                      ? transportadoras.find(
-                          (transportadoras) => transportadoras.value === value
-                        )?.label
+                    {transportadorasLoading
+                      ? "Carregando transportadoras..."
+                      : value
+                      ? getTransportadoraDisplayName(
+                          transportadoras?.find(
+                            (t) => t.id.toString() === value
+                          )?.nome
+                        )
                       : "Selecione a transportadora"}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
@@ -436,26 +397,24 @@ export default function Transport() {
                     <CommandList>
                       <CommandEmpty>Transportadora não encontrada</CommandEmpty>
                       <CommandGroup>
-                        {transportadoras.map((transportadoras) => (
+                        {transportadoras?.map((t) => (
                           <CommandItem
-                            key={transportadoras.value}
-                            value={transportadoras.value}
+                            key={t.id}
+                            value={t.id.toString()}
                             onSelect={(currentValue) => {
-                              setValue(
-                                currentValue === value ? "" : currentValue
-                              );
+                              setValue(currentValue);
                               setOpen(false);
                             }}
                           >
                             <Check
                               className={cn(
                                 "mr-2 h-4 w-4",
-                                value === transportadoras.value
+                                value === t.id.toString()
                                   ? "opacity-100"
                                   : "opacity-0"
                               )}
                             />
-                            {transportadoras.label}
+                            {getTransportadoraDisplayName(t.nome)}
                           </CommandItem>
                         ))}
                       </CommandGroup>
@@ -519,16 +478,56 @@ export default function Transport() {
               </Label>
               <Input
                 type="file"
+                className="mb-6"
                 accept=".zip"
                 multiple={false}
                 onChange={handleFileChange}
               />
+              <Label className="ml-2">PDF da Fatura</Label>
+              <Input
+                type="file"
+                accept=".pdf"
+                onChange={optimizePDF}
+                disabled={pdfLoading}
+                className="mb-6"
+              />
+              {pdfLoading && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  Otimizando PDF...
+                </p>
+              )}
+              {pdfFile && (
+                <div className="text-sm ml-2">
+                  <p
+                    className={`${
+                      pdfFile.size === originalFileSize
+                        ? "text-yellow-600"
+                        : "text-green-600"
+                    }`}
+                  >
+                    {pdfFile.size === originalFileSize
+                      ? "Não foi possível otimizar mais o PDF"
+                      : "PDF otimizado com sucesso!"}
+                  </p>
+                  <p>Tamanho: {(pdfFile.size / 1024 / 1024).toFixed(2)}MB</p>
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>
-            <Button type="submit" onClick={handleSubmit} disabled={loading}>
-              {loading ? "Carregando..." : <Save size={25} className="mr-2" />}{" "}
-              Salvar
+            <Button
+              type="submit"
+              onClick={handleSubmit}
+              disabled={loading || cadastrarFaturaMutation.isPending}
+            >
+              {cadastrarFaturaMutation.isPending ? (
+                "Salvando..."
+              ) : (
+                <>
+                  <Save size={25} className="mr-2" />
+                  Salvar
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

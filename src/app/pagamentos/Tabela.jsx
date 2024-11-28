@@ -14,20 +14,24 @@ import { transportadoras as transportadorasList } from "@/app/listaCtes/Transpor
 
 export default function Tabela() {
   const [faturas, setFaturas] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchFaturas = async () => {
       try {
+        setLoading(true);
         const response = await fetch("/api/getFaturasPagamentos");
         const data = await response.json();
         if (response.ok) {
-          setFaturas(data);
+          setFaturas(data || []);
         } else {
           setError(data.error);
         }
       } catch (error) {
         setError("Erro ao buscar faturas");
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -37,7 +41,7 @@ export default function Tabela() {
   const getTransportadoraLabel = useCallback((value) => {
     const transportadora = transportadorasList.find((t) => t.value === value);
     return transportadora ? transportadora.label : value;
-  }, []);
+}, []);
 
   const formatValue = useCallback((value) => {
     if (typeof value === "number") {
@@ -91,6 +95,10 @@ export default function Tabela() {
     );
     return totalPagoClientes - fatura.valorTotalFatura;
   };
+
+  if (loading) return <div>Carregando...</div>;
+  if (error) return <div>Erro: {error}</div>;
+  if (!faturas?.length) return <div>Nenhuma fatura encontrada</div>;
 
   return (
     <div className="p-20 overflow-auto">

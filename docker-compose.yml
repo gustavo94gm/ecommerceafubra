@@ -1,34 +1,68 @@
-version: '3.9'
-
 services:
-  your_service_name:
+  app:
     image: ecommerceafubra
     build:
       context: .
-    secrets:
-      - gumga_token
-      - api_key
-      - vtex_api_appkey
-      - vtex_api_apptoken
+      dockerfile: Dockerfile
     environment:
-      GUMGA_TOKEN: /run/secrets/gumga_token
-      API_KEY: /run/secrets/api_key
-      VTEX_API_APPKEY: /run/secrets/vtex_api_appkey
-      VTEX_API_APPTOKEN: /run/secrets/vtex_api_apptoken
-      DATABASE_URL: file:./base.db
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/ecommerceafubra
+      NODE_ENV: production
+      GUMGA_TOKEN: ${GUMGA_TOKEN}
+      API_KEY: ${API_KEY}
+      VTEX_API_APPKEY: ${VTEX_API_APPKEY}
+      VTEX_API_APPTOKEN: ${VTEX_API_APPTOKEN}
     ports:
       - "3000:3000"
-    volumes:
-      - ./base.db:/app/base.db:rw
-      - .:/app
-      - /app/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
 
-secrets:
-  gumga_token:
-    external: true
-  api_key:
-    external: true
-  vtex_api_appkey:
-    external: true
-  vtex_api_apptoken:
-    external: true
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ecommerceafubra
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/pgdata
+      - ./prisma/migrations:/docker-entrypoint-initdb.d/migrations
+      - ./prisma/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ecommerceafubra"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  studio:
+    build:
+      context: .
+      dockerfile: Dockerfile.studio
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/ecommerceafubra
+      BROWSER: "none"  # Previne tentativa de abrir navegador
+    ports:
+      - "5555:5555"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+
+volumes:
+  postgres_data:
+    name: ecommerceafubra_postgres_data
+
+networks:
+  app-network:
+    name: ecommerceafubra_network
+    driver: bridge
