@@ -3,16 +3,39 @@ import axios from "axios";
 
 export const useTransportadoras = () => {
   return useQuery({
-    queryKey: ["transportadora"],
+    queryKey: ["transportadoras"],
     queryFn: async () => {
-      const response = await fetch("/api/getTransportadoras");
-      if (!response.ok) {
-        throw new Error("Erro ao buscar transportadoras");
+      try {
+        const response = await fetch("/api/getTransportadoras", {
+          cache: "no-store",
+          headers: {
+            "Cache-Control": "no-cache",
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Erro ao buscar transportadoras");
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+          console.error("Dados recebidos não são um array:", data);
+          return [];
+        }
+
+        return data;
+      } catch (error) {
+        console.error("Erro ao buscar transportadoras:", error);
+        throw error;
       }
-      const data = await response.json();
-      return data || [];
     },
-    initialData: [],
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    cacheTime: 0,
+    retry: 3,
+    retryDelay: 1000,
   });
 };
 
@@ -26,7 +49,6 @@ export const useCadastrarFatura = () => {
       transportadoraId,
       numeroDaFatura,
       dataFatura,
-      pdfFatura,
     }) => {
       const response = await fetch("/api/cadastrarFatura", {
         method: "POST",
@@ -37,7 +59,6 @@ export const useCadastrarFatura = () => {
           transportadoraId,
           numeroDaFatura,
           dataFatura,
-          pdfFatura,
         }),
       });
 

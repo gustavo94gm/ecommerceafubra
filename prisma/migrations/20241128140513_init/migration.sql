@@ -16,7 +16,6 @@ CREATE TABLE "Fatura" (
     "dataFatura" TIMESTAMP(3) NOT NULL,
     "transportadoraId" INTEGER NOT NULL,
     "enviada" BOOLEAN NOT NULL DEFAULT false,
-    "pdfFatura" BYTEA NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

@@ -27,7 +27,6 @@ model Fatura {
   transportadora   Transportadoras @relation(fields: [transportadoraId], references: [id])
   ctes             Cte[]
   enviada          Boolean  @default(false)
-  pdfFatura        Bytes    @db.ByteA
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 }

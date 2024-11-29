@@ -1,6 +1,5 @@
 import { prisma } from "@/utils/database";
 import { NextResponse } from "next/server";
-import { compressPDFForDB } from "@/utils/pdfUtils";
 
 export async function POST(request) {
     try {
@@ -9,12 +8,8 @@ export async function POST(request) {
             valorTotalFatura,
             transportadoraId,
             numeroDaFatura,
-            dataFatura,
-            pdfFatura
+            dataFatura
         } = await request.json();
-
-        // Comprime o PDF antes de salvar
-        const compressedPDF = await compressPDFForDB(pdfFatura);
 
         const fatura = await prisma.fatura.create({
             data: {
@@ -22,7 +17,6 @@ export async function POST(request) {
                 dataFatura: new Date(dataFatura),
                 valorTotalFatura,
                 transportadoraId,
-                pdfFatura: compressedPDF,
                 ctes: {
                     create: ctes.map(cte => ({
                         chave: cte.chave,

@@ -46,67 +46,14 @@ export default function Transport() {
   const [dataFatura, setDataFatura] = useState(new Date());
   const [date, setDate] = React.useState(null);
   const [openPopover, setOpenPopover] = useState(false);
-  const [pdfFile, setPdfFile] = useState(null);
-  const [pdfLoading, setPdfLoading] = useState(false);
-  const [originalFileSize, setOriginalFileSize] = useState(null);
 
   const {
-    data: transportadoras,
+    data: transportadoras = [], // Adicione um valor default vazio
     isLoading: transportadorasLoading,
     error: transportadorasError,
   } = useTransportadoras();
 
   const cadastrarFaturaMutation = useCadastrarFatura();
-
-  const optimizePDF = async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    setPdfLoading(true);
-
-    try {
-      const formData = new FormData();
-      formData.append("pdf", file);
-
-      const response = await fetch("/api/compressPDF", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error("Falha na compressão do PDF");
-      }
-
-      const result = await response.json();
-
-      const compressedBytes = Buffer.from(result.compressedPDF, "base64");
-      const compressedFile = new File([compressedBytes], file.name, {
-        type: "application/pdf",
-      });
-
-      const originalSize = file.size / 1024 / 1024;
-      const finalSize = compressedFile.size / 1024 / 1024;
-      const compressionRate = result.compressionRate;
-
-      if (finalSize >= originalSize) {
-        toast.warning("Não foi possível comprimir mais o arquivo");
-        setPdfFile(file);
-        setOriginalFileSize(file.size);
-        return;
-      }
-
-      toast.success(
-        `PDF comprimido com sucesso! Redução de ${compressionRate}%`
-      );
-      setPdfFile(compressedFile);
-      setOriginalFileSize(file.size);
-    } catch (error) {
-      console.error("Erro ao otimizar PDF:", error);
-      toast.error("Erro ao comprimir PDF. Por favor, tente novamente.");
-    } finally {
-      setPdfLoading(false);
-    }
-  };
 
   const handleFileChange = async (event) => {
     const file = event.target.files[0];
@@ -255,12 +202,9 @@ export default function Transport() {
       !numeroDaFatura ||
       !valorTotalFatura ||
       files.length === 0 ||
-      !dataFatura ||
-      !pdfFile
+      !dataFatura
     ) {
-      toast.info(
-        "Preencha todos os campos corretamente e anexe o PDF da fatura!"
-      );
+      toast.info("Preencha todos os campos corretamente!");
       return;
     }
 
@@ -273,12 +217,6 @@ export default function Transport() {
       if (!selectedTransportadora) {
         toast.error("Transportadora não encontrada!");
         return;
-      }
-
-      let pdfBase64 = null;
-      if (pdfFile) {
-        const buffer = await pdfFile.arrayBuffer();
-        pdfBase64 = Buffer.from(buffer).toString("base64");
       }
 
       const valorTotalFaturaNumerico = parseFloat(
@@ -328,7 +266,6 @@ export default function Transport() {
         transportadoraId: selectedTransportadora.id,
         numeroDaFatura,
         dataFatura,
-        pdfFatura: pdfBase64,
       });
 
       toast.update(loadingToast, {
@@ -397,26 +334,33 @@ export default function Transport() {
                     <CommandList>
                       <CommandEmpty>Transportadora não encontrada</CommandEmpty>
                       <CommandGroup>
-                        {transportadoras?.map((t) => (
-                          <CommandItem
-                            key={t.id}
-                            value={t.id.toString()}
-                            onSelect={(currentValue) => {
-                              setValue(currentValue);
-                              setOpen(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                value === t.id.toString()
-                                  ? "opacity-100"
-                                  : "opacity-0"
-                              )}
-                            />
-                            {getTransportadoraDisplayName(t.nome)}
+                        {Array.isArray(transportadoras) &&
+                        transportadoras.length > 0 ? (
+                          transportadoras.map((t) => (
+                            <CommandItem
+                              key={t.id}
+                              value={t.id.toString()}
+                              onSelect={(currentValue) => {
+                                setValue(currentValue);
+                                setOpen(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  value === t.id.toString()
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                )}
+                              />
+                              {getTransportadoraDisplayName(t.nome)}
+                            </CommandItem>
+                          ))
+                        ) : (
+                          <CommandItem>
+                            Nenhuma transportadora encontrada
                           </CommandItem>
-                        ))}
+                        )}
                       </CommandGroup>
                     </CommandList>
                   </Command>
@@ -483,35 +427,6 @@ export default function Transport() {
                 multiple={false}
                 onChange={handleFileChange}
               />
-              <Label className="ml-2">PDF da Fatura</Label>
-              <Input
-                type="file"
-                accept=".pdf"
-                onChange={optimizePDF}
-                disabled={pdfLoading}
-                className="mb-6"
-              />
-              {pdfLoading && (
-                <p className="text-sm text-muted-foreground mt-1">
-                  Otimizando PDF...
-                </p>
-              )}
-              {pdfFile && (
-                <div className="text-sm ml-2">
-                  <p
-                    className={`${
-                      pdfFile.size === originalFileSize
-                        ? "text-yellow-600"
-                        : "text-green-600"
-                    }`}
-                  >
-                    {pdfFile.size === originalFileSize
-                      ? "Não foi possível otimizar mais o PDF"
-                      : "PDF otimizado com sucesso!"}
-                  </p>
-                  <p>Tamanho: {(pdfFile.size / 1024 / 1024).toFixed(2)}MB</p>
-                </div>
-              )}
             </div>
           </div>
           <DialogFooter>

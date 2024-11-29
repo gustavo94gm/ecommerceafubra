@@ -3,7 +3,7 @@ RUN npm install -g pnpm
 WORKDIR /app
 
 FROM base AS deps
-RUN apk add --no-cache libc6-compat postgresql-client
+RUN apk add --no-cache libc6-compat postgresql-client dos2unix
 WORKDIR /app
 COPY package.json pnpm-lock.yaml* ./
 COPY prisma ./prisma
@@ -21,6 +21,8 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV DATABASE_URL="postgresql://postgres:postgres@db:5432/ecommerceafubra"
 
+RUN apk add --no-cache postgresql-client dos2unix
+
 RUN addgroup -g 1001 -S nodejs
 RUN adduser -S nextjs -u 1001
 
@@ -32,11 +34,8 @@ COPY --from=deps /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=deps /app/node_modules/@prisma ./node_modules/@prisma/client
 COPY prisma ./prisma
 
-COPY docker-entrypoint.sh /usr/local/bin/
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
-
+# Simplificando o comando diretamente
 USER nextjs
 EXPOSE 3000
 
-ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["node", "server.js"]
+CMD ["sh", "-c", "while ! nc -z db 5432; do sleep 1; done && node server.js"]

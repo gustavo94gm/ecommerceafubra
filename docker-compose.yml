@@ -49,7 +49,7 @@ services:
       dockerfile: Dockerfile.studio
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/ecommerceafubra
-      BROWSER: "none"  # Previne tentativa de abrir navegador
+      BROWSER: "none"
     ports:
       - "5555:5555"
     depends_on:

@@ -1,3 +1,4 @@
+// src/app/pagamentos/Tabela.jsx
 "use client";
 import React, { useEffect, useState, useCallback } from "react";
 import {
@@ -7,10 +8,9 @@ import {
   TableHead,
   TableRow,
   TableCell,
-  TableCaption,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { transportadoras as transportadorasList } from "@/app/listaCtes/Transport";
+import { getTransportadoraDisplayName } from "@/constants/transportadoras"; // Importe esta função
 
 export default function Tabela() {
   const [faturas, setFaturas] = useState([]);
@@ -38,10 +38,10 @@ export default function Tabela() {
     fetchFaturas();
   }, []);
 
-  const getTransportadoraLabel = useCallback((value) => {
-    const transportadora = transportadorasList.find((t) => t.value === value);
-    return transportadora ? transportadora.label : value;
-}, []);
+  // Substitua a função getTransportadoraLabel pela importada
+  const getTransportadoraLabel = useCallback((nome) => {
+    return getTransportadoraDisplayName(nome);
+  }, []);
 
   const formatValue = useCallback((value) => {
     if (typeof value === "number") {
@@ -129,7 +129,7 @@ export default function Tabela() {
           {faturas.map((fatura) => (
             <TableRow key={fatura.id}>
               <TableCell>
-                {getTransportadoraLabel(fatura.transportadora.nome)}
+                {getTransportadoraLabel(fatura.transportadora?.nome)}
               </TableCell>
               <TableCell>{fatura.numeroDaFatura}</TableCell>
               <TableCell>{formatValue(fatura.valorTotalFatura)}</TableCell>
