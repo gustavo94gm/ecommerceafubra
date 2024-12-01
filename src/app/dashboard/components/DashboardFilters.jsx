@@ -1,9 +1,20 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { getTransportadoraDisplayName } from "@/constants/transportadoras";
 
@@ -16,37 +27,24 @@ export function DashboardFilters({
   onClearFilters,
   faturas = [],
   selectedFatura,
-  onFaturaChange
+  onFaturaChange,
 }) {
   const [open, setOpen] = useState(false);
   const [openFatura, setOpenFatura] = useState(false);
 
-  const hasFilters = 
-    selectedTransportadora !== "all" || 
+  const hasFilters =
+    selectedTransportadora !== "all" ||
     selectedFatura !== "all" ||
-    (dateRange?.[0] || dateRange?.[1]);
-
-  const formattedTransportadoras = useMemo(() => {
-    return Array.isArray(transportadoras) 
-      ? transportadoras.map(t => ({
-          value: t.nome,
-          label: getTransportadoraDisplayName(t.nome)
-        }))
-      : [];
-  }, [transportadoras]);
+    dateRange?.[0] ||
+    dateRange?.[1];
 
   const filteredFaturas = useMemo(() => {
     if (!Array.isArray(faturas) || selectedTransportadora === "all") return [];
-    
-    return faturas.filter(fatura => 
-      fatura?.transportadora?.nome === selectedTransportadora
+
+    return faturas.filter(
+      (fatura) => fatura?.transportadora?.nome === selectedTransportadora
     );
   }, [faturas, selectedTransportadora]);
-
-  const selectedFaturaInfo = useMemo(() => {
-    if (selectedFatura === "all" || !Array.isArray(filteredFaturas)) return null;
-    return filteredFaturas.find(f => f.id === selectedFatura);
-  }, [filteredFaturas, selectedFatura]);
 
   return (
     <div className="space-y-4 p-4 rounded-lg shadow-sm w-1/2">
@@ -96,12 +94,15 @@ export function DashboardFilters({
                       <Check
                         className={cn(
                           "mr-2 h-4 w-4",
-                          selectedTransportadora === "all" ? "opacity-100" : "opacity-0"
+                          selectedTransportadora === "all"
+                            ? "opacity-100"
+                            : "opacity-0"
                         )}
                       />
                       Todas as transportadoras
                     </CommandItem>
-                    {Array.isArray(transportadoras) && transportadoras.length > 0 ? (
+                    {Array.isArray(transportadoras) &&
+                    transportadoras.length > 0 ? (
                       transportadoras.map((t) => (
                         <CommandItem
                           key={t.nome}
@@ -114,14 +115,18 @@ export function DashboardFilters({
                           <Check
                             className={cn(
                               "mr-2 h-4 w-4",
-                              selectedTransportadora === t.nome ? "opacity-100" : "opacity-0"
+                              selectedTransportadora === t.nome
+                                ? "opacity-100"
+                                : "opacity-0"
                             )}
                           />
                           {getTransportadoraDisplayName(t.nome)}
                         </CommandItem>
                       ))
                     ) : (
-                      <CommandItem>Nenhuma transportadora encontrada</CommandItem>
+                      <CommandItem>
+                        Nenhuma transportadora encontrada
+                      </CommandItem>
                     )}
                   </CommandGroup>
                 </CommandList>
@@ -142,7 +147,8 @@ export function DashboardFilters({
                   className="w-full justify-between pl-2"
                 >
                   {selectedFatura !== "all"
-                    ? filteredFaturas.find(f => f.id === selectedFatura)?.numeroDaFatura || "Selecione uma fatura"
+                    ? filteredFaturas.find((f) => f.id === selectedFatura)
+                        ?.numeroDaFatura || "Selecione uma fatura"
                     : "Selecione uma fatura"}
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
@@ -163,12 +169,15 @@ export function DashboardFilters({
                         <Check
                           className={cn(
                             "mr-2 h-4 w-4",
-                            selectedFatura === "all" ? "opacity-100" : "opacity-0"
+                            selectedFatura === "all"
+                              ? "opacity-100"
+                              : "opacity-0"
                           )}
                         />
                         Todas as faturas
                       </CommandItem>
-                      {Array.isArray(filteredFaturas) && filteredFaturas.length > 0 ? (
+                      {Array.isArray(filteredFaturas) &&
+                      filteredFaturas.length > 0 ? (
                         filteredFaturas.map((fatura) => (
                           <CommandItem
                             key={fatura.id}
@@ -181,7 +190,9 @@ export function DashboardFilters({
                             <Check
                               className={cn(
                                 "mr-2 h-4 w-4",
-                                selectedFatura === fatura.id ? "opacity-100" : "opacity-0"
+                                selectedFatura === fatura.id
+                                  ? "opacity-100"
+                                  : "opacity-0"
                               )}
                             />
                             {fatura.numeroDaFatura}
@@ -213,4 +224,4 @@ export function DashboardFilters({
       </div>
     </div>
   );
-} 
+}

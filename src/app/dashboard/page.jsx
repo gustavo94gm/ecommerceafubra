@@ -12,6 +12,7 @@ import { FaturaDetailedSummary } from "./components/FaturaDetailedSummary";
 import { toast } from "react-hot-toast";
 import { TransportadoraAnalytics } from "./components/TransportadoraAnalytics";
 import { getTransportadoraDisplayName } from "@/constants/transportadoras";
+import { ResumoPeriodo } from "./components/ResumoPeriodo";
 
 export default function Dashboard() {
   const [filters, setFilters] = useState({
@@ -88,6 +89,8 @@ export default function Dashboard() {
     chartData = { faturas: null, ctes: null },
   } = data;
 
+  const dateRange = filters.dateRange;
+
   return (
     <>
       <Sidebar />
@@ -134,6 +137,17 @@ export default function Dashboard() {
             totaisPorTransportadora={totaisPorTransportadora}
             transportadorasList={transportadoras}
           />
+          {dateRange[0] && dateRange[1] && (
+            <div className="mt-6">
+              <h2 className="text-xl font-semibold mb-4">
+                Resumo do Período: {dateRange[0].toLocaleDateString()} - {dateRange[1].toLocaleDateString()}
+              </h2>
+              <ResumoPeriodo 
+                faturas={faturas}
+                dateRange={dateRange}
+              />
+            </div>
+          )}
         </div>
         <div className="space-y-6">
           <DashboardCharts
