@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, QueryClient } from "@tanstack/react-query";
 import axios from "axios";
 
 export const useTransportadoras = () => {
@@ -40,7 +40,17 @@ export const useTransportadoras = () => {
 };
 
 export const useCadastrarFatura = () => {
-  const queryClient = useQueryClient();
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 5 * 60 * 1000,
+        cacheTime: 10 * 60 * 1000,
+        refetchOnWindowFocus: false,
+        retry: 2,
+        retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+      },
+    },
+  });
 
   return useMutation({
     mutationFn: async ({
@@ -72,5 +82,19 @@ export const useCadastrarFatura = () => {
       queryClient.invalidateQueries({ queryKey: ["faturas"] });
     },
     initialData: [],
+  });
+};
+
+export const useCtes = () => {
+  return useQuery({
+    queryKey: ["ctes"],
+    queryFn: async () => {
+      const response = await axios.get("/api/getCte");
+      return response.data;
+    },
+    select: (data) => ({
+      faturas: data,
+      stats: calculateStats(data),
+    }),
   });
 };

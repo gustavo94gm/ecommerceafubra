@@ -1,25 +1,149 @@
+"use client";
+import { useState, useMemo, useCallback } from "react";
+import { DashboardFilters } from "./components/DashboardFilters";
+import { DashboardCharts } from "./components/DashboardCharts";
+import { useDashboardData } from "./hooks/useDashboardData";
+import { useTransportadoras } from "@/app/hooks/api";
+import { ResumoPorMes } from "./components/ResumoPorMes";
+import { SkeletonLoader } from "./components/SkeletonLoader";
+import "react-toastify/dist/ReactToastify.css";
 import Sidebar from "@/components/Menu";
-import React, { Suspense } from "react";
-import dynamic from 'next/dynamic';
-import SkeletonLoader from './Skeleton';
-
-const FaturaChart = dynamic(() => import('./FaturaChart'), {
-    suspense: true,
-    ssr: false,
-    loading: () => <SkeletonLoader />,
-});
+import { FaturaDetailedSummary } from "./components/FaturaDetailedSummary";
+import { toast } from "react-hot-toast";
+import { TransportadoraAnalytics } from "./components/TransportadoraAnalytics";
+import { getTransportadoraDisplayName } from "@/constants/transportadoras";
 
 export default function Dashboard() {
-    return (
-        <>
-            <div className="flex">
-                <Sidebar />
+  const [filters, setFilters] = useState({
+    selectedTransportadora: "all",
+    dateRange: [null, null],
+    selectedFatura: "all",
+  });
+
+  const { data: transportadoras = [] } = useTransportadoras();
+  const { data, isLoading, error } = useDashboardData(filters);
+
+  const handleBarClick = useCallback(
+    (event, elements) => {
+      if (elements?.length > 0) {
+        const index = elements[0].index;
+        const idDoPedido = data?.chartData?.ctes?.idDoPedidoData?.[index];
+        if (idDoPedido) {
+          navigator.clipboard.writeText(idDoPedido);
+          toast.success(`ID do Pedido copiado: ${idDoPedido}`, {
+            position: "bottom-right",
+            autoClose: 3000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+            theme: "colored",
+          });
+        }
+      }
+    },
+    [data?.chartData?.ctes?.idDoPedidoData]
+  );
+
+  const handleClearFilters = () => {
+    setFilters({
+      selectedTransportadora: "all",
+      dateRange: [null, null],
+      selectedFatura: "all",
+    });
+  };
+
+  const selectedFaturaDetails = useMemo(() => {
+    if (!data?.faturas || !filters.selectedFatura) return null;
+    return data.faturas.find((f) => f.id === filters.selectedFatura);
+  }, [data?.faturas, filters.selectedFatura]);
+
+  const handleFaturaChange = useCallback((value) => {
+    setFilters((prev) => ({
+      ...prev,
+      selectedFatura: value,
+    }));
+  }, []);
+
+  const handleDateRangeChange = useCallback((range) => {
+    setFilters((prev) => ({
+      ...prev,
+      dateRange: [
+        range[0] ? new Date(range[0]) : null,
+        range[1] ? new Date(range[1]) : null,
+      ],
+    }));
+  }, []);
+
+  if (isLoading) return <SkeletonLoader />;
+  if (error) return <p className="text-red-500 p-4">{error.message}</p>;
+  if (!data) return null;
+
+  const {
+    faturas = [],
+    totaisPorMes = {},
+    totaisPorTransportadora = {},
+    resumoPorPeriodo = null,
+    chartData = { faturas: null, ctes: null },
+  } = data;
+
+  return (
+    <>
+      <Sidebar />
+      <div className="container mx-auto pt-16 pb-6 space-y-6">
+        <div className="flex gap-4 justify-center">
+          <DashboardFilters
+            selectedTransportadora={filters.selectedTransportadora}
+            onTransportadoraChange={(value) =>
+              setFilters((prev) => ({
+                ...prev,
+                selectedTransportadora: value,
+                selectedFatura: "all",
+              }))
+            }
+            transportadoras={transportadoras}
+            dateRange={filters.dateRange}
+            onDateRangeChange={handleDateRangeChange}
+            onClearFilters={handleClearFilters}
+            faturas={data?.faturas || []}
+            selectedFatura={filters.selectedFatura}
+            onFaturaChange={handleFaturaChange}
+          />
+
+          {selectedFaturaDetails && (
+            <FaturaDetailedSummary fatura={selectedFaturaDetails} />
+          )}
+        </div>
+        <div className="flex flex-col gap-4">
+          {filters.selectedTransportadora !== "all" && (
+            <div className="mt-6">
+              <h2 className="text-xl font-semibold mb-4">
+                Análise da Transportadora {getTransportadoraDisplayName(filters.selectedTransportadora)}
+              </h2>
+              <TransportadoraAnalytics
+                faturas={faturas.filter(
+                  (f) =>
+                    f.transportadora.nome === filters.selectedTransportadora
+                )}
+              />
             </div>
-            <div className="p-4 mt-28">
-                <Suspense fallback={<SkeletonLoader />}>
-                    <FaturaChart />
-                </Suspense>
-            </div>
-        </>
-    );
+          )}
+          <ResumoPorMes
+            totaisPorMes={totaisPorMes}
+            totaisPorTransportadora={totaisPorTransportadora}
+            transportadorasList={transportadoras}
+          />
+        </div>
+        <div className="space-y-6">
+          <DashboardCharts
+            faturaChartData={chartData?.faturas}
+            cteChartData={chartData?.ctes}
+            selectedFaturaId={filters.selectedFatura}
+            onBarClick={handleBarClick}
+          />
+        </div>
+      </div>
+    </>
+  );
 }

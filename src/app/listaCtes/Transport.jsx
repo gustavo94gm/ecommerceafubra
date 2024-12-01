@@ -48,7 +48,7 @@ export default function Transport() {
   const [openPopover, setOpenPopover] = useState(false);
 
   const {
-    data: transportadoras = [], // Adicione um valor default vazio
+    data: transportadoras = [],
     isLoading: transportadorasLoading,
     error: transportadorasError,
   } = useTransportadoras();

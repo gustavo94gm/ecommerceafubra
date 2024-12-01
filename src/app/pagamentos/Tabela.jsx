@@ -1,4 +1,3 @@
-// src/app/pagamentos/Tabela.jsx
 "use client";
 import React, { useEffect, useState, useCallback } from "react";
 import {
@@ -10,7 +9,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { getTransportadoraDisplayName } from "@/constants/transportadoras"; // Importe esta função
+import { getTransportadoraDisplayName } from "@/constants/transportadoras";
 
 export default function Tabela() {
   const [faturas, setFaturas] = useState([]);
@@ -38,7 +37,6 @@ export default function Tabela() {
     fetchFaturas();
   }, []);
 
-  // Substitua a função getTransportadoraLabel pela importada
   const getTransportadoraLabel = useCallback((nome) => {
     return getTransportadoraDisplayName(nome);
   }, []);

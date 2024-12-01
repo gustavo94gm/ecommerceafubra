@@ -16,9 +16,7 @@ export async function PUT(req, res) {
             }
         });
 
-        console.log('Updated CT-e:', updatedCte);
-
-        return NextResponse.json(updatedCte, { status: 200 });
+        return NextResponse.json(updatedCte);
     } catch (error) {
         console.error('Erro ao atualizar CT-e:', error);
         return NextResponse.json({ error: 'Falha ao atualizar o CT-e' }, { status: 500 });

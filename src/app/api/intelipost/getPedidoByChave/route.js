@@ -22,7 +22,6 @@ export async function GET(request) {
         const salesOrderNumber = shipmentOrder?.sales_order_number;
 
         if (salesOrderNumber !== null && salesOrderNumber !== undefined) {
-            // Atualiza o CTE com o ID do pedido
             await prisma.cte.updateMany({
                 where: { chave },
                 data: {

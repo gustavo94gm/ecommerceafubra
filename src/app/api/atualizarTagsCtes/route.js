@@ -12,7 +12,7 @@ export async function PUT(request) {
             );
         }
 
-        const updateResult = await prisma.cte.updateMany({
+        await prisma.cte.updateMany({
             where: {
                 id: {
                     in: cteIds
@@ -23,10 +23,15 @@ export async function PUT(request) {
             }
         });
 
-        return NextResponse.json({
-            message: "Tags atualizadas com sucesso",
-            updatedCount: updateResult.count
+        const updatedCtes = await prisma.cte.findMany({
+            where: {
+                id: {
+                    in: cteIds
+                }
+            }
         });
+
+        return NextResponse.json(updatedCtes);
     } catch (error) {
         console.error("Erro ao atualizar tags:", error);
         return NextResponse.json(

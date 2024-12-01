@@ -21,7 +21,7 @@ export default function Sidebar() {
       {SHEET_SIDES.map((side) => (
         <Sheet key={side}>
           <SheetTrigger asChild>
-            <Button className='w-[10rem] m-10'>
+            <Button className='w-[10rem] m-5'>
               <Menu className='mr-3' />Menu
             </Button>
           </SheetTrigger>

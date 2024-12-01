@@ -1,329 +1,167 @@
 "use client";
-import React, { useState, useMemo, useCallback } from "react";
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableCell,
-  TableBody,
-} from "@/components/ui/table";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
-import { Filter } from "lucide-react";
-import SkeletonLoader from "./Skeleton";
-import { calculateDifference, filterCtes, sortCtes } from "@/utils/filterUtils";
-import { useTransportadoras, useCadastrarFatura } from "@/app/hooks/api";
+import React, { useState, useMemo, useCallback, useRef } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
+import { TableHeader } from "./components/TableHeader";
+import { VirtualizedTableBody } from "./components/VirtualizedTableBody";
+import { FilterPopover } from "./components/FilterPopover";
+import { TableWrapper } from "./components/TableWrapper";
+import { TableSkeleton } from "./components/TableSkeleton";
+import { TableError } from "./components/TableError";
+import { useTransportadoras } from "@/app/hooks/api";
+import { useTableFilters } from "./hooks/useTableFilters";
+import { useTableCalculations } from "./hooks/useTableCalculations";
+import { StatsDisplay } from "./components/StatsDisplay";
+import { TablePagination } from "./components/TablePagination";
+import { ItemsPerPageSelect } from "./components/ItemsPerPageSelect";
 
-const TransportadorasTable = () => {
-  const { data: faturas = [], error, isLoading } = useCadastrarFatura();
-  const {
-    data: transportadoras = [],
-    error: errorTransportadoras,
-    isLoading: isLoadingTransportadoras,
-  } = useTransportadoras();
+const ITEMS_PER_PAGE = 10;
 
-  const [filter, setFilter] = useState(null);
-  const [sortOrder, setSortOrder] = useState(null);
-  const [selectedTransportadora, setSelectedTransportadora] = useState(null);
-  const [marketplaceFilter, setMarketplaceFilter] = useState(null);
-
-  const getMarketplaceType = useCallback((orderId) => {
-    if (!orderId) return "outros";
-    if (
-      orderId.includes("Dev") ||
-      orderId.includes("Remessa") ||
-      orderId.includes("Devolucao")
-    )
-      return "devolucao";
-    if (orderId.endsWith("-01")) return "site";
-    if (/^\d+$/.test(orderId)) return "mercadolivre";
-    if (/^[a-zA-Z0-9]+$/.test(orderId)) return "shopee";
-    return "outros";
-  }, []);
-
-  const formatValue = useCallback((value) => {
-    if (typeof value === "number") {
-      return value.toLocaleString("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-      });
-    }
-    return value;
-  }, []);
-
-  const getColorClass = useCallback((value) => {
-    if (typeof value === "number") {
-      return value < 0 ? "text-red-500" : "text-green-500";
-    }
-    return "";
-  }, []);
-
-  const handleFilterChange = useCallback((newFilter) => {
-    setFilter(newFilter);
-  }, []);
-
-  const handleSortOrderChange = useCallback((order) => {
-    setSortOrder(order);
-  }, []);
-
-  const handleTransportadoraChange = useCallback((transportadora) => {
-    setSelectedTransportadora(transportadora);
-  }, []);
-
-  const allCtes = useMemo(() => {
-    if (!faturas?.length) return [];
-
-    let ctes = [];
-    faturas.forEach((fatura) => {
-      if (fatura?.ctes) {
-        fatura.ctes.forEach((cte) => {
-          ctes.push({ ...cte, fatura });
-        });
-      }
-    });
-
-    if (selectedTransportadora) {
-      ctes = ctes.filter(
-        (cte) => cte.fatura?.transportadora?.nome === selectedTransportadora
-      );
-    }
-
-    if (marketplaceFilter) {
-      ctes = ctes.filter(
-        (cte) => getMarketplaceType(cte.idDoPedido) === marketplaceFilter
-      );
-    }
-
-    ctes = filterCtes(ctes, filter, calculateDifference);
-    ctes = sortCtes(ctes, sortOrder, calculateDifference);
-
-    return ctes;
-  }, [
-    faturas,
-    filter,
-    sortOrder,
-    selectedTransportadora,
-    marketplaceFilter,
-    getMarketplaceType,
-  ]);
-
-  if (isLoading || isLoadingTransportadoras) return <SkeletonLoader />;
-  if (error || errorTransportadoras) return <div>Erro ao carregar dados</div>;
-
-  return (
-    <div className="p-10">
-      <Table className="min-w-full divide-y divide-gray-200">
-        <TableHeader className="bg-gray-50">
-          <TableRow>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Chave de acesso NF-e
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Valor CTE
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Valor pago pelo cliente
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider flex flex-col">
-              Diferença entre valores pagos
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="ghost">
-                    <Filter className="w-4 h-4 text-green-700" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent>
-                  <div className="p-2 flex flex-col gap-1">
-                    <Button
-                      variant="outline"
-                      onClick={() => handleFilterChange(null)}
-                    >
-                      Todos
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => handleFilterChange("positive")}
-                    >
-                      Positivos
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => handleFilterChange("negative")}
-                    >
-                      Negativos
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => handleSortOrderChange("asc")}
-                    >
-                      Menor para Maior
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => handleSortOrderChange("desc")}
-                    >
-                      Maior para Menor
-                    </Button>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Transportadora
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="ghost" size="sm" className="">
-                    <Filter className="w-4 h-4 text-green-700" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="h-[18rem] overflow-auto">
-                  <div className="p-2 flex flex-col gap-1">
-                    <Button
-                      variant="outline"
-                      onClick={() => handleTransportadoraChange(null)}
-                    >
-                      Todas
-                    </Button>
-                    {transportadoras.map((transportadora) => (
-                      <Button
-                        key={transportadora.value}
-                        variant="outline"
-                        onClick={() =>
-                          handleTransportadoraChange(transportadora.value)
-                        }
-                      >
-                        {transportadora.label}
-                      </Button>
-                    ))}
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              ID do pedido
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="ghost" size="sm">
-                    <Filter className="w-4 h-4 text-green-700" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent>
-                  <div className="p-2 flex flex-col gap-1">
-                    <Button
-                      variant="outline"
-                      onClick={() => setMarketplaceFilter(null)}
-                    >
-                      Todos
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setMarketplaceFilter("site")}
-                    >
-                      Site
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setMarketplaceFilter("mercadolivre")}
-                    >
-                      Mercado Livre
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setMarketplaceFilter("shopee")}
-                    >
-                      Shopee
-                    </Button>
-                  </div>
-                </PopoverContent>
-              </Popover>
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Benefícios
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Número CT-e
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              UF de Envio
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Município de Início
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              UF de Fim
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Município de Fim
-            </TableCell>
-            <TableCell className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Data do Pedido
-            </TableCell>
-          </TableRow>
-        </TableHeader>
-        <TableBody className="bg-white divide-y divide-gray-200">
-          {allCtes.map((cte) => (
-            <TableRow key={cte.id}>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {cte.chave}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {formatValue(cte.valorCteTransportadora)}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {formatValue(cte.valorPagoCliente)}
-              </TableCell>
-              <TableCell
-                className={`px-6 py-4 whitespace-nowrap ${getColorClass(
-                  calculateDifference(
-                    cte.valorCteTransportadora,
-                    cte.valorPagoCliente
-                  )
-                )}`}
-              >
-                {formatValue(
-                  calculateDifference(
-                    cte.valorCteTransportadora,
-                    cte.valorPagoCliente
-                  )
-                )}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {getTransportadoraLabel(cte.fatura.transportadora.nome)}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {cte.idDoPedido}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {cte.descontos || ""}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {cte.nCT}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {cte.UFEnv}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {cte.xMunIni}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {cte.UFFim}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {cte.xMunFim}
-              </TableCell>
-              <TableCell className="px-6 py-4 whitespace-nowrap">
-                {new Date(cte.dataDoPedido).toLocaleDateString("pt-BR")}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
+const INITIAL_FILTERS = {
+  filter: "all",
+  sortOrder: "none",
+  selectedTransportadora: "all",
+  marketplaceFilter: "all",
+  searchTerm: "",
+  currentPage: 1,
+  itemsPerPage: ITEMS_PER_PAGE,
 };
 
-export default TransportadorasTable;
+export default function TransportadorasTable() {
+  const queryClient = useQueryClient();
+  const parentRef = useRef(null);
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
+
+  const {
+    data: faturas = [],
+    error: faturasError,
+    isLoading: faturasLoading,
+  } = useQuery({
+    queryKey: ["faturas"],
+    queryFn: async () => {
+      const response = await axios.get("/api/getCte");
+      return response.data;
+    },
+    staleTime: 5 * 60 * 1000,
+    cacheTime: 30 * 60 * 1000,
+  });
+
+  const {
+    data: transportadoras = [],
+    error: transportadorasError,
+    isLoading: transportadorasLoading,
+  } = useTransportadoras();
+
+  const {
+    handleFilterChange,
+    handleSortChange,
+    handleTransportadoraChange,
+    handleMarketplaceChange,
+  } = useTableFilters(setFilters, queryClient);
+
+  const { filteredCtes, totals } = useTableCalculations(faturas, filters);
+
+  const totalPages = Math.ceil(
+    filteredCtes.length /
+      (filters.itemsPerPage === "all"
+        ? filteredCtes.length
+        : Number(filters.itemsPerPage))
+  );
+
+  const currentItems = useMemo(() => {
+    if (filters.itemsPerPage === "all") return filteredCtes;
+
+    const itemsPerPage = Number(filters.itemsPerPage);
+    return filteredCtes.slice(
+      (filters.currentPage - 1) * itemsPerPage,
+      filters.currentPage * itemsPerPage
+    );
+  }, [filteredCtes, filters.currentPage, filters.itemsPerPage]);
+
+  const rowVirtualizer = useVirtualizer({
+    count: currentItems.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 35,
+    overscan: 5,
+  });
+
+  const handleClearFilter = (filterName) => {
+    setFilters((prev) => ({
+      ...prev,
+      [filterName]: filterName === "sortOrder" ? "none" : "all",
+    }));
+  };
+
+  const handleClearAllFilters = () => {
+    setFilters(INITIAL_FILTERS);
+  };
+
+  const handlePageChange = useCallback((page) => {
+    setFilters((prev) => ({ ...prev, currentPage: page }));
+  }, []);
+
+  const handleItemsPerPageChange = useCallback((value) => {
+    setFilters((prev) => ({
+      ...prev,
+      itemsPerPage: value,
+      currentPage: 1,
+    }));
+  }, []);
+
+  if (faturasLoading || transportadorasLoading) {
+    return <TableSkeleton />;
+  }
+
+  if (faturasError || transportadorasError) {
+    return <TableError message="Erro ao carregar dados" />;
+  }
+
+  return (
+    <div className="space-y-6 p-6">
+      <StatsDisplay totals={totals} />
+
+      <div className="flex gap-4 flex-wrap mb-4">
+        <input
+          type="text"
+          placeholder="Buscar por ID do pedido..."
+          className="px-3 py-2 border rounded-md"
+          value={filters.searchTerm}
+          onChange={(e) =>
+            setFilters((prev) => ({ ...prev, searchTerm: e.target.value }))
+          }
+        />
+        <FilterPopover
+          filters={filters}
+          onFilterChange={handleFilterChange}
+          onSortChange={handleSortChange}
+          onTransportadoraChange={handleTransportadoraChange}
+          onMarketplaceChange={handleMarketplaceChange}
+          onClearFilter={handleClearFilter}
+          onClearAllFilters={handleClearAllFilters}
+          transportadoras={transportadoras}
+        />
+      </div>
+
+      <TableWrapper ref={parentRef}>
+        <TableHeader />
+        <VirtualizedTableBody
+          virtualizer={rowVirtualizer}
+          items={currentItems}
+        />
+      </TableWrapper>
+
+      <div className="mt-4 flex justify-between items-center px-4">
+        <ItemsPerPageSelect
+          value={filters.itemsPerPage}
+          onChange={handleItemsPerPageChange}
+        />
+        <TablePagination
+          currentPage={filters.currentPage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+        />
+      </div>
+    </div>
+  );
+}

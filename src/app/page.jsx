@@ -49,6 +49,12 @@ const cardData = [
         description: "Resumos sobre pagamentos",
         content: "Resumo de todas as faturas com as diferenças de pagamentos realizados.",
         footer: <Button><Link href='./pagamentos'>Pagamentos</Link></Button>,
+    },
+    {
+        title: "Editar Faturas",
+        description: "Editar Faturas em Massa",
+        content: "Editar faturas já cadastradas.",
+        footer: <Button><Link href='./edit'>Editar</Link></Button>,
     }
 ];
 
