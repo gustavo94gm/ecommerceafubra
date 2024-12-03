@@ -35,6 +35,16 @@ import { Calendar } from "@/components/ui/calendar";
 import { useTransportadoras, useCadastrarFatura } from "@/app/hooks/api";
 import { getTransportadoraDisplayName } from "@/constants/transportadoras";
 import axios from "axios";
+import currency from 'currency.js';
+
+// Configuração do currency.js para formato brasileiro
+const BRL = value => currency(value, {
+  symbol: 'R$',
+  decimal: ',',
+  separator: '.',
+  precision: 2,
+  fromCents: false
+});
 
 export default function Transport() {
   const [files, setFiles] = useState([]);
@@ -196,6 +206,19 @@ export default function Transport() {
     }
   };
 
+  // Adicione esta função para formatar o input
+  const handleValorFaturaChange = (e) => {
+    let value = e.target.value;
+    
+    // Remove tudo que não for número ou vírgula
+    value = value.replace(/[^\d,]/g, '');
+    
+    // Garante apenas uma vírgula
+    value = value.replace(/(,.*?),(.*)/g, '$1$2');
+    
+    setValorTotalFatura(value);
+  };
+
   const handleSubmit = async () => {
     if (
       !value ||
@@ -219,9 +242,8 @@ export default function Transport() {
         return;
       }
 
-      const valorTotalFaturaNumerico = parseFloat(
-        valorTotalFatura.replace(",", ".")
-      );
+      // Converte o valor para formato numérico preservando os centavos
+      const valorTotalFaturaNumerico = BRL(valorTotalFatura).value;
 
       const ctes = await Promise.all(
         files.map(async (file) => {
@@ -412,10 +434,10 @@ export default function Transport() {
               <Label className="ml-2">Valor total da fatura</Label>
               <Input
                 type="text"
-                placeholder="Valor total da fatura"
-                className="mb-6"
+                placeholder="Valor Total da Fatura"
                 value={valorTotalFatura}
-                onChange={(e) => setValorTotalFatura(e.target.value)}
+                onChange={handleValorFaturaChange}
+                className="w-full mb-3"
               />
               <Label className="ml-2">
                 Arquivo .zip contendo os arquivos XML

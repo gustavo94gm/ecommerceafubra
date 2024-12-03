@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Printer } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,24 +17,27 @@ export default function Impressao({ faturaId }) {
   const [ctes, setCtes] = useState([]);
   const [showTable, setShowTable] = useState(false);
 
-  useEffect(() => {
-    fetchCtes(faturaId);
-  }, [faturaId]);
-
-  const fetchCtes = async (faturaId) => {
+  const fetchCtes = async () => {
     try {
-      const response = await fetch(
-        `/api/getCtesByFaturaId?faturaId=${faturaId}`
-      );
+      const response = await fetch(`/api/getCtesByFaturaId?faturaId=${faturaId}`);
       const data = await response.json();
-      console.log("Dados recebidos:", data);
       if (response.ok) {
         setCtes(data);
+        return true;
       } else {
         console.error("Erro ao buscar CT-es:", data.error);
+        return false;
       }
     } catch (error) {
       console.error("Erro ao buscar CT-es:", error);
+      return false;
+    }
+  };
+
+  const handlePrintClick = async () => {
+    const success = await fetchCtes();
+    if (success) {
+      handlePrint();
     }
   };
 
@@ -133,8 +138,11 @@ export default function Impressao({ faturaId }) {
   return (
     <>
       <AlertDialog>
-        <AlertDialogTrigger>
-          Imprimir Fatura no modelo financeiro
+        <AlertDialogTrigger asChild>
+          <Button variant="imprimir">
+            <Printer className="h-4 w-4 mr-2" />
+            Imprimir Fatura
+          </Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -150,7 +158,7 @@ export default function Impressao({ faturaId }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handlePrint}>
+            <AlertDialogAction onClick={handlePrintClick}>
               Imprimir
             </AlertDialogAction>
           </AlertDialogFooter>

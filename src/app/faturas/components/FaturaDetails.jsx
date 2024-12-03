@@ -3,19 +3,38 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Table, TableHeader, TableRow, TableCell, TableBody } from "@/components/ui/table";
+import {
+  Table,
+  TableHeader,
+  TableRow,
+  TableCell,
+  TableBody,
+} from "@/components/ui/table";
 import { FaturaResumo } from "./FaturaResumo";
+import Impressao from "../Impressao";
+import { Button } from "@/components/ui/button";
 
-export function FaturaDetails({ fatura, cteDetails, formatValue, calculateDifference, getColorClass }) {
+export function FaturaDetails({
+  fatura,
+  cteDetails,
+  formatValue,
+  calculateDifference,
+  getColorClass,
+}) {
   return (
     <DialogContent className="w-[90%] h-[95%] overflow-auto">
       <DialogTitle>Detalhes da Fatura {fatura.numeroDaFatura}</DialogTitle>
+      <div className="flex justify-end">
+        <Button variant="imprimir">
+          <Impressao faturaId={fatura.id} />
+        </Button>
+      </div>
       <DialogDescription>
         Informações detalhadas das CT-es da fatura.
       </DialogDescription>
-      
+
       <FaturaResumo fatura={fatura} />
-      
+
       <Table>
         <TableHeader className="bg-gray-50">
           <TableRow>
@@ -37,8 +56,20 @@ export function FaturaDetails({ fatura, cteDetails, formatValue, calculateDiffer
               <TableCell>{cte.chave}</TableCell>
               <TableCell>{formatValue(cte.valorCteTransportadora)}</TableCell>
               <TableCell>{formatValue(cte.valorPagoCliente)}</TableCell>
-              <TableCell className={getColorClass(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente))}>
-                {formatValue(calculateDifference(cte.valorCteTransportadora, cte.valorPagoCliente))}
+              <TableCell
+                className={getColorClass(
+                  calculateDifference(
+                    cte.valorCteTransportadora,
+                    cte.valorPagoCliente
+                  )
+                )}
+              >
+                {formatValue(
+                  calculateDifference(
+                    cte.valorCteTransportadora,
+                    cte.valorPagoCliente
+                  )
+                )}
               </TableCell>
               <TableCell>{cte.idDoPedido}</TableCell>
               <TableCell>{cte.nCT}</TableCell>
@@ -52,4 +83,4 @@ export function FaturaDetails({ fatura, cteDetails, formatValue, calculateDiffer
       </Table>
     </DialogContent>
   );
-} 
+}

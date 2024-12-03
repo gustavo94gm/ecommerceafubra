@@ -96,7 +96,7 @@ export default function paginaInicial() {
                     Se você tiver alguma dúvida, sugestão de correção, possível nova funcionalidade ou enfrantando algum problema, consulte a documentação ou entre em contato com o suporte.
                 </h4>
                 <h4 className="scroll-m-20 text-xl font-semibold tracking-tight p-1">
-                    Desenvolvido por Gustavo Mueller [ECO]
+                    Desenvolvido por Gustavo Mueller [Ecommerce]
                 </h4>
             </div>
         </div>

@@ -141,7 +141,6 @@ export function FaturaFilters({
               <SelectItem value="negative">
                 Prejuízo (Diferença negativa)
               </SelectItem>
-              <SelectItem value="zero">Sem diferença</SelectItem>
             </SelectContent>
           </Select>
         </div>

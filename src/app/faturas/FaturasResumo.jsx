@@ -11,6 +11,7 @@ import {
   getColorClass,
 } from "@/utils/formatters";
 import dynamic from "next/dynamic";
+import { ResumoMensal } from "./components/ResumoMensal";
 
 const SkeletonLoader = dynamic(() => import("./Skeleton"), { ssr: false });
 
@@ -143,21 +144,19 @@ export default function FaturasResumo() {
           onClearAllFilters={clearAllFilters}
         />
 
-        {Object.entries(groupFaturasByMonth(filteredFaturas)).map(
-          ([monthYear, faturas]) => (
-            <MonthGroup
-              key={monthYear}
-              monthYear={monthYear}
-              faturas={faturas}
-              selectedFatura={selectedFatura}
-              cteDetails={cteDetails}
-              handleFaturaClick={handleFaturaClick}
-              formatValue={formatValue}
-              calculateDifference={calculateDifference}
-              getColorClass={getColorClass}
-            />
-          )
-        )}
+        {Object.entries(groupFaturasByMonth(filteredFaturas)).map(([monthYear, faturas]) => (
+          <MonthGroup
+            key={monthYear}
+            monthYear={monthYear}
+            faturas={faturas}
+            selectedFatura={selectedFatura}
+            cteDetails={cteDetails}
+            handleFaturaClick={handleFaturaClick}
+            formatValue={formatValue}
+            calculateDifference={calculateDifference}
+            getColorClass={getColorClass}
+          />
+        ))}
       </div>
     </>
   );

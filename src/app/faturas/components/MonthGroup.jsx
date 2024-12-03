@@ -1,7 +1,7 @@
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { FaturaCard } from "./FaturaCard";
 import { FaturaDetails } from "./FaturaDetails";
+import { ResumoMensal } from "./ResumoMensal";
 
 export function MonthGroup({ 
   monthYear, 
@@ -15,7 +15,11 @@ export function MonthGroup({
 }) {
   return (
     <div className="space-y-4">
-      <h2 className="text-xl font-bold capitalize">{monthYear}</h2>
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-bold capitalize">{monthYear}</h2>
+        <ResumoMensal faturas={faturas} />
+      </div>
+      
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {faturas.map((fatura) => (
           <Dialog key={fatura.id}>
