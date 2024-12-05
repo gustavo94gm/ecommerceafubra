@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Filter } from "lucide-react";
 import { getTransportadoraDisplayName } from "@/constants/transportadoras";
+import { useTransportadoraFilter } from '@/app/hooks/useTransportadoraFilter';
 
 const filterOptions = [
   { value: "all", label: "Todos" },
@@ -45,12 +46,14 @@ export function FilterPopover({
   onMarketplaceChange,
   onClearFilter,
   onClearAllFilters,
-  transportadoras = []
+  transportadoras = [],
 }) {
-  const hasAnyFilter = 
-    filters.filter !== "all" || 
-    filters.sortOrder !== "none" || 
-    filters.selectedTransportadora !== "all" || 
+  const { normalizeTransportadoraName } = useTransportadoraFilter();
+
+  const hasAnyFilter =
+    filters.filter !== "all" ||
+    filters.sortOrder !== "none" ||
+    filters.selectedTransportadora !== "all" ||
     filters.marketplaceFilter !== "all";
 
   return (
@@ -87,7 +90,7 @@ export function FilterPopover({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => onClearFilter('filter')}
+                  onClick={() => onClearFilter("filter")}
                   className="h-6 px-2 text-xs"
                 >
                   <X className="h-3 w-3 mr-1" />
@@ -116,7 +119,7 @@ export function FilterPopover({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => onClearFilter('sortOrder')}
+                  onClick={() => onClearFilter("sortOrder")}
                   className="h-6 px-2 text-xs"
                 >
                   <X className="h-3 w-3 mr-1" />
@@ -145,7 +148,7 @@ export function FilterPopover({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => onClearFilter('selectedTransportadora')}
+                  onClick={() => onClearFilter("selectedTransportadora")}
                   className="h-6 px-2 text-xs"
                 >
                   <X className="h-3 w-3 mr-1" />
@@ -163,7 +166,10 @@ export function FilterPopover({
               <SelectContent>
                 <SelectItem value="all">Todas</SelectItem>
                 {transportadoras.map((t) => (
-                  <SelectItem key={t.id} value={t.nome}>
+                  <SelectItem
+                    key={t.id}
+                    value={t.id.toString()}
+                  >
                     {getTransportadoraDisplayName(t.nome)}
                   </SelectItem>
                 ))}
@@ -178,7 +184,7 @@ export function FilterPopover({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => onClearFilter('marketplaceFilter')}
+                  onClick={() => onClearFilter("marketplaceFilter")}
                   className="h-6 px-2 text-xs"
                 >
                   <X className="h-3 w-3 mr-1" />

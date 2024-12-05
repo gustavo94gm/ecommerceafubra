@@ -1,9 +1,12 @@
 import { useCallback } from 'react';
 import axios from 'axios';
-import { toast } from 'react-toastify';
+import { toast } from 'react-hot-toast';
 
 export function useCteActions(setCtes, setSelectedCtes, setSelectedTag) {
   const handleUpdateCte = useCallback(async (cteId, updateData) => {
+    const loadingToast = toast.loading('Atualizando...', {
+      position: 'bottom-right',
+    });
     try {
       const response = await axios.put('/api/updateCte', {
         id: cteId,
@@ -16,11 +19,25 @@ export function useCteActions(setCtes, setSelectedCtes, setSelectedTag) {
             cte.id === cteId ? { ...cte, ...response.data } : cte
           )
         );
-        toast.success('CTE atualizado com sucesso');
+        toast.dismiss(loadingToast);
+        toast.success('CTE atualizado com sucesso!', {
+          duration: 2000,
+          position: 'bottom-right',
+          style: {
+            background: '#10B981',
+            color: '#fff',
+            padding: '16px',
+            borderRadius: '8px',
+          },
+        });
       }
     } catch (error) {
+      toast.dismiss(loadingToast);
+      toast.error('Erro ao atualizar CTE', {
+        duration: 2000,
+        position: 'bottom-right',
+      });
       console.error('Erro ao atualizar CTE:', error);
-      toast.error('Erro ao atualizar CTE');
     }
   }, [setCtes]);
 
@@ -30,6 +47,7 @@ export function useCteActions(setCtes, setSelectedCtes, setSelectedTag) {
       return;
     }
 
+    const loadingToast = toast.loading('Atualizando tags...');
     try {
       const response = await axios.put('/api/atualizarTagsCtes', {
         cteIds: selectedCtes,
@@ -46,15 +64,30 @@ export function useCteActions(setCtes, setSelectedCtes, setSelectedTag) {
         
         setSelectedCtes([]);
         setSelectedTag('');
-        toast.success('Tags atualizadas com sucesso');
+        
+        toast.dismiss(loadingToast);
+        toast.success('Tags atualizadas com sucesso!', {
+          duration: 2000,
+          position: 'bottom-right',
+          style: {
+            background: '#10B981',
+            color: '#fff',
+            padding: '16px',
+            borderRadius: '8px',
+          },
+        });
       } else {
         throw new Error('Resposta inválida da API');
       }
     } catch (error) {
+      toast.dismiss(loadingToast);
+      toast.error('Erro ao atualizar tags', {
+        duration: 2000,
+        position: 'bottom-right',
+      });
       console.error('Erro ao atualizar tags:', error);
-      toast.error('Erro ao atualizar tags');
     }
-}, [setCtes, setSelectedCtes, setSelectedTag]);
+  }, [setCtes, setSelectedCtes, setSelectedTag]);
 
   return {
     handleUpdateCte,

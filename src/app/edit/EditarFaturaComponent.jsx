@@ -2,13 +2,13 @@
 import { useState, useMemo, useCallback } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
-import { toast } from "react-toastify";
 import axios from "axios";
 import { SearchFatura } from "./components/SearchFatura";
 import { FilterControls } from "./components/FilterControls";
 import { StatsDisplay } from "./components/StatsDisplay";
 import { EditableCell } from "./components/EditableCell";
 import { useFilters } from "./hooks/useFilters";
+import { toast } from "react-hot-toast";
 import { useCteActions } from "./hooks/useCteActions";
 
 export default function EditarFaturaComponent() {
@@ -59,7 +59,7 @@ export default function EditarFaturaComponent() {
 
   const handleSelectAll = (checked) => {
     if (checked) {
-      setSelectedCtes(ctes.map((cte) => cte.id));
+      setSelectedCtes(filteredCtes.map((cte) => cte.id));
     } else {
       setSelectedCtes([]);
     }
@@ -125,6 +125,7 @@ export default function EditarFaturaComponent() {
                 <TableHead>Valor CTE</TableHead>
                 <TableHead>Valor Cliente</TableHead>
                 <TableHead>Diferença</TableHead>
+                <TableHead>Benefícios</TableHead>
                 <TableHead>ID Pedido</TableHead>
                 <TableHead>Tag Atual</TableHead>
               </TableRow>
@@ -151,6 +152,7 @@ export default function EditarFaturaComponent() {
                   <TableCell className={getColorClass(calculateDifference(cte))}>
                     {formatValue(calculateDifference(cte))}
                   </TableCell>
+                  <TableCell>{cte.descontos || "-"}</TableCell>
                   <TableCell>
                     <EditableCell
                       value={cte.idDoPedido}

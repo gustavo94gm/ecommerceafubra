@@ -19,6 +19,7 @@ export default function Dashboard() {
     selectedTransportadora: "all",
     dateRange: [null, null],
     selectedFatura: "all",
+    selectedFaturas: [],
   });
 
   const { data: transportadoras = [] } = useTransportadoras();
@@ -31,15 +32,15 @@ export default function Dashboard() {
         const idDoPedido = data?.chartData?.ctes?.idDoPedidoData?.[index];
         if (idDoPedido) {
           navigator.clipboard.writeText(idDoPedido);
-          toast.success(`ID do Pedido copiado: ${idDoPedido}`, {
-            position: "bottom-right",
-            autoClose: 3000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-            theme: "colored",
+          toast.success(`ID do Pedido ${idDoPedido} copiado para a área de transferência!`, {
+            duration: 2000,
+            position: 'bottom-right',
+            style: {
+              background: '#10B981',
+              color: '#fff',
+              padding: '16px',
+              borderRadius: '8px',
+            },
           });
         }
       }
@@ -52,6 +53,7 @@ export default function Dashboard() {
       selectedTransportadora: "all",
       dateRange: [null, null],
       selectedFatura: "all",
+      selectedFaturas: [],
     });
   };
 
@@ -76,6 +78,13 @@ export default function Dashboard() {
       ],
     }));
   }, []);
+
+  const handleFaturaSelect = (faturaId) => {
+    setFilters(prev => ({
+      ...prev,
+      selectedFaturas: [faturaId]
+    }));
+  };
 
   if (isLoading) return <SkeletonLoader />;
   if (error) return <p className="text-red-500 p-4">{error.message}</p>;
@@ -122,13 +131,16 @@ export default function Dashboard() {
           {filters.selectedTransportadora !== "all" && (
             <div className="mt-6">
               <h2 className="text-xl font-semibold mb-4">
-                Análise da Transportadora {getTransportadoraDisplayName(filters.selectedTransportadora)}
+                Análise da Transportadora{" "}
+                {getTransportadoraDisplayName(filters.selectedTransportadora)}
               </h2>
               <TransportadoraAnalytics
                 faturas={faturas.filter(
                   (f) =>
                     f.transportadora.nome === filters.selectedTransportadora
                 )}
+                selectedFaturas={filters.selectedFaturas}
+                onFaturaSelect={handleFaturaSelect}
               />
             </div>
           )}
@@ -140,12 +152,10 @@ export default function Dashboard() {
           {dateRange[0] && dateRange[1] && (
             <div className="mt-6">
               <h2 className="text-xl font-semibold mb-4">
-                Resumo do Período: {dateRange[0].toLocaleDateString()} - {dateRange[1].toLocaleDateString()}
+                Resumo do Período: {dateRange[0].toLocaleDateString()} -{" "}
+                {dateRange[1].toLocaleDateString()}
               </h2>
-              <ResumoPeriodo 
-                faturas={faturas}
-                dateRange={dateRange}
-              />
+              <ResumoPeriodo faturas={faturas} dateRange={dateRange} />
             </div>
           )}
         </div>
@@ -153,7 +163,9 @@ export default function Dashboard() {
           <DashboardCharts
             faturaChartData={chartData?.faturas}
             cteChartData={chartData?.ctes}
-            selectedFaturaId={filters.selectedFatura}
+            selectedFaturas={filters.selectedFaturas}
+            selectedFatura={filters.selectedFatura}
+            allFaturas={faturas}
             onBarClick={handleBarClick}
           />
         </div>

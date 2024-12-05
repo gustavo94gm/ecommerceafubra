@@ -1,4 +1,4 @@
-export function FaturaListItem({ fatura }) {
+export function FaturaListItem({ fatura, onSelect, isSelected }) {
   const valorFatura = parseFloat(fatura.valorTotalFatura);
   const valorPagoClientes = fatura.ctes.reduce(
     (acc, cte) => acc + parseFloat(cte.valorPagoCliente || 0),
@@ -13,7 +13,14 @@ export function FaturaListItem({ fatura }) {
   };
 
   return (
-    <div className="p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+    <div 
+      onClick={() => onSelect(fatura.id)}
+      className={`p-4 border rounded-lg cursor-pointer transition-all duration-200 ${
+        isSelected 
+          ? 'bg-blue-50 border-blue-500 shadow-sm' 
+          : 'hover:bg-gray-50 border-gray-200'
+      }`}
+    >
       <div className="flex justify-between items-center">
         <div>
           <h4 className="font-medium">{fatura.numeroDaFatura}</h4>

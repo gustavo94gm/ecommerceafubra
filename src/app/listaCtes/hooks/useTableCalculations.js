@@ -4,19 +4,22 @@ import { detectMarketplace } from "../utils/marketplace";
 export function useTableCalculations(faturas, filters) {
   return useMemo(() => {
     let filteredCtes = [];
-    let totals = {
-      totalValorClientes: 0,
-      totalValorTransportadoras: 0,
-      totalDiferenca: 0,
-      totalCtes: 0,
-    };
 
-    faturas.forEach((fatura) => {
+    let faturasFiltered = faturas;
+    if (filters.selectedTransportadora !== "all") {
+      faturasFiltered = faturas.filter(
+        (fatura) =>
+          fatura.transportadoraId.toString() === filters.selectedTransportadora
+      );
+    }
+
+    faturasFiltered.forEach((fatura) => {
       if (fatura.ctes) {
         const ctesWithValidValues = fatura.ctes.map((cte) => ({
           ...cte,
           valorPagoCliente: Number(cte.valorPagoCliente) || 0,
           valorCteTransportadora: Number(cte.valorCteTransportadora) || 0,
+          transportadoraNome: fatura.transportadora?.nome, // Adiciona o nome da transportadora da fatura
         }));
         filteredCtes.push(...ctesWithValidValues);
       }
@@ -26,12 +29,6 @@ export function useTableCalculations(faturas, filters) {
       const searchLower = filters.searchTerm.toLowerCase();
       filteredCtes = filteredCtes.filter((cte) =>
         cte.idDoPedido?.toLowerCase().includes(searchLower)
-      );
-    }
-
-    if (filters.selectedTransportadora !== "all") {
-      filteredCtes = filteredCtes.filter(
-        (cte) => cte.transportadora?.nome === filters.selectedTransportadora
       );
     }
 
@@ -55,26 +52,6 @@ export function useTableCalculations(faturas, filters) {
           (cte) => cte.valorPagoCliente - cte.valorCteTransportadora < 0
         );
         break;
-    }
-
-    if (filters.sortOrder !== "none") {
-      filteredCtes.sort((a, b) => {
-        const diffA = a.valorPagoCliente - a.valorCteTransportadora;
-        const diffB = b.valorPagoCliente - b.valorCteTransportadora;
-
-        switch (filters.sortOrder) {
-          case "valorAsc":
-            return a.valorPagoCliente - b.valorPagoCliente;
-          case "valorDesc":
-            return b.valorPagoCliente - a.valorPagoCliente;
-          case "diffAsc":
-            return diffA - diffB;
-          case "diffDesc":
-            return diffB - diffA;
-          default:
-            return 0;
-        }
-      });
     }
 
     let calculatedTotals = filteredCtes.reduce(
