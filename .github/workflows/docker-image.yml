@@ -38,3 +38,5 @@ jobs:
             API_KEY=${{ secrets.API_KEY }}
             VTEX_API_APPKEY=${{ secrets.VTEX_API_APPKEY }}
             VTEX_API_APPTOKEN=${{ secrets.VTEX_API_APPTOKEN }}
+            GOOGLE_DRIVE_FOLDER_ID=${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+            GOOGLE_APPLICATION_CREDENTIALS=${{ secrets.GOOGLE_APPLICATION_CREDENTIALS }}

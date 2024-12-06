@@ -1,5 +1,3 @@
-# Certifique-se que o arquivo use LF (Unix) ao invés de CRLF (Windows)
-#!/bin/sh
 set -e
 
 echo "Waiting for PostgreSQL to be ready..."

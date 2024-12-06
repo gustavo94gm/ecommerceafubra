@@ -11,6 +11,8 @@ services:
       API_KEY: ${API_KEY}
       VTEX_API_APPKEY: ${VTEX_API_APPKEY}
       VTEX_API_APPTOKEN: ${VTEX_API_APPTOKEN}
+      GOOGLE_DRIVE_FOLDER_ID: ${GOOGLE_DRIVE_FOLDER_ID}
+      GOOGLE_APPLICATION_CREDENTIALS: /app/credentials.json
     ports:
       - "3000:3000"
     depends_on:
@@ -31,6 +33,7 @@ services:
       - postgres_data:/var/lib/postgresql/data/pgdata
       - ./prisma/migrations:/docker-entrypoint-initdb.d/migrations
       - ./prisma/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./credentials.json:/app/credentials.json
     ports:
       - "5432:5432"
     healthcheck:

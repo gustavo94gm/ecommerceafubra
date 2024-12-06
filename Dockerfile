@@ -34,7 +34,6 @@ COPY --from=deps /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=deps /app/node_modules/@prisma ./node_modules/@prisma/client
 COPY prisma ./prisma
 
-# Simplificando o comando diretamente
 USER nextjs
 EXPOSE 3000
 

@@ -5,7 +5,7 @@ export const TRANSPORTADORA_NAMES = {
   total_express: "Total Express",
   bauer_express: "Bauer Express",
   farrapos: "Farrapos",
-  jet_express: "Jet Express",
+  jet_express: "J&T Express",
   carvalima_transportes: "Carvalima Transportes",
   pajucara: "Pajuçara",
   paulineres: "Paulineres",
