@@ -1,4 +1,9 @@
-import { useQuery, useMutation, useQueryClient, QueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  QueryClient,
+} from "@tanstack/react-query";
 import axios from "axios";
 
 export const useTransportadoras = () => {
@@ -59,6 +64,8 @@ export const useCadastrarFatura = () => {
       transportadoraId,
       numeroDaFatura,
       dataFatura,
+      pdfFileId,
+      pdfUrl,
     }) => {
       const response = await fetch("/api/cadastrarFatura", {
         method: "POST",
@@ -69,6 +76,8 @@ export const useCadastrarFatura = () => {
           transportadoraId,
           numeroDaFatura,
           dataFatura,
+          pdfFileId,
+          pdfUrl,
         }),
       });
 

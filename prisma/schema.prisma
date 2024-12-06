@@ -26,6 +26,8 @@ model Fatura {
   transportadoraId Int
   transportadora   Transportadoras @relation(fields: [transportadoraId], references: [id])
   ctes             Cte[]
+  pdfFileId        String?
+  pdfUrl           String?
   enviada          Boolean  @default(false)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt

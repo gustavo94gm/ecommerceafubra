@@ -11,7 +11,8 @@ import {
   getColorClass,
 } from "@/utils/formatters";
 import dynamic from "next/dynamic";
-import { ResumoMensal } from "./components/ResumoMensal";
+import { Button } from "@/components/ui/button";
+import XmlToPdf from "@/app/components/XmlToPdf";
 
 const SkeletonLoader = dynamic(() => import("./Skeleton"), { ssr: false });
 
@@ -130,7 +131,9 @@ export default function FaturasResumo() {
       <ToastContainer />
       <div className="flex flex-col gap-8 p-6">
         <title>Faturas</title>
-
+        <div className="w-[10rem] ml-auto">
+          <XmlToPdf />
+        </div>
         <FaturaFilters
           selectedTransportadora={selectedTransportadora}
           onTransportadoraChange={setSelectedTransportadora}
@@ -143,20 +146,21 @@ export default function FaturasResumo() {
           onValorFilterChange={setValorFilter}
           onClearAllFilters={clearAllFilters}
         />
-
-        {Object.entries(groupFaturasByMonth(filteredFaturas)).map(([monthYear, faturas]) => (
-          <MonthGroup
-            key={monthYear}
-            monthYear={monthYear}
-            faturas={faturas}
-            selectedFatura={selectedFatura}
-            cteDetails={cteDetails}
-            handleFaturaClick={handleFaturaClick}
-            formatValue={formatValue}
-            calculateDifference={calculateDifference}
-            getColorClass={getColorClass}
-          />
-        ))}
+        {Object.entries(groupFaturasByMonth(filteredFaturas)).map(
+          ([monthYear, faturas]) => (
+            <MonthGroup
+              key={monthYear}
+              monthYear={monthYear}
+              faturas={faturas}
+              selectedFatura={selectedFatura}
+              cteDetails={cteDetails}
+              handleFaturaClick={handleFaturaClick}
+              formatValue={formatValue}
+              calculateDifference={calculateDifference}
+              getColorClass={getColorClass}
+            />
+          )
+        )}
       </div>
     </>
   );

@@ -15,6 +15,8 @@ CREATE TABLE "Fatura" (
     "valorTotalFatura" DOUBLE PRECISION NOT NULL,
     "dataFatura" TIMESTAMP(3) NOT NULL,
     "transportadoraId" INTEGER NOT NULL,
+    "pdfFileId" TEXT,
+    "pdfUrl" TEXT,
     "enviada" BOOLEAN NOT NULL DEFAULT false,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,

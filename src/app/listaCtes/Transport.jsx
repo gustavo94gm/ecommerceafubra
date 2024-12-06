@@ -35,16 +35,16 @@ import { Calendar } from "@/components/ui/calendar";
 import { useTransportadoras, useCadastrarFatura } from "@/app/hooks/api";
 import { getTransportadoraDisplayName } from "@/constants/transportadoras";
 import axios from "axios";
-import currency from 'currency.js';
+import currency from "currency.js";
 
-// Configuração do currency.js para formato brasileiro
-const BRL = value => currency(value, {
-  symbol: 'R$',
-  decimal: ',',
-  separator: '.',
-  precision: 2,
-  fromCents: false
-});
+const BRL = (value) =>
+  currency(value, {
+    symbol: "R$",
+    decimal: ",",
+    separator: ".",
+    precision: 2,
+    fromCents: false,
+  });
 
 export default function Transport() {
   const [files, setFiles] = useState([]);
@@ -56,6 +56,7 @@ export default function Transport() {
   const [dataFatura, setDataFatura] = useState(new Date());
   const [date, setDate] = React.useState(null);
   const [openPopover, setOpenPopover] = useState(false);
+  const [pdfFile, setPdfFile] = useState(null);
 
   const {
     data: transportadoras = [],
@@ -206,16 +207,13 @@ export default function Transport() {
     }
   };
 
-  // Adicione esta função para formatar o input
   const handleValorFaturaChange = (e) => {
     let value = e.target.value;
-    
-    // Remove tudo que não for número ou vírgula
-    value = value.replace(/[^\d,]/g, '');
-    
-    // Garante apenas uma vírgula
-    value = value.replace(/(,.*?),(.*)/g, '$1$2');
-    
+
+    value = value.replace(/[^\d,]/g, "");
+
+    value = value.replace(/(,.*?),(.*)/g, "$1$2");
+
     setValorTotalFatura(value);
   };
 
@@ -225,7 +223,8 @@ export default function Transport() {
       !numeroDaFatura ||
       !valorTotalFatura ||
       files.length === 0 ||
-      !dataFatura
+      !dataFatura ||
+      !pdfFile
     ) {
       toast.info("Preencha todos os campos corretamente!");
       return;
@@ -242,7 +241,23 @@ export default function Transport() {
         return;
       }
 
-      // Converte o valor para formato numérico preservando os centavos
+      const fileName = `Fatura_${numeroDaFatura}_${selectedTransportadora.nome}.pdf`;
+
+      const formData = new FormData();
+      formData.append("file", pdfFile);
+      formData.append("fileName", fileName);
+
+      const uploadResponse = await fetch("/api/uploadPdf", {
+        method: "POST",
+        body: formData,
+      });
+      
+      if (!uploadResponse.ok) {
+        throw new Error("Falha ao fazer upload do PDF");
+      }
+      
+      const { fileId, webViewLink } = await uploadResponse.json();
+
       const valorTotalFaturaNumerico = BRL(valorTotalFatura).value;
 
       const ctes = await Promise.all(
@@ -281,13 +296,14 @@ export default function Transport() {
           };
         })
       );
-
-      await cadastrarFaturaMutation.mutateAsync({
+      const response = await cadastrarFaturaMutation.mutateAsync({
         ctes,
         valorTotalFatura: valorTotalFaturaNumerico,
         transportadoraId: selectedTransportadora.id,
         numeroDaFatura,
         dataFatura,
+        pdfFileId: fileId,
+        pdfUrl: webViewLink,
       });
 
       toast.update(loadingToast, {
@@ -295,9 +311,6 @@ export default function Transport() {
         type: "success",
         isLoading: false,
         autoClose: 5000,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
       });
     } catch (error) {
       toast.update(loadingToast, {
@@ -305,9 +318,6 @@ export default function Transport() {
         type: "error",
         isLoading: false,
         autoClose: 5000,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
       });
     }
   };
@@ -448,6 +458,13 @@ export default function Transport() {
                 accept=".zip"
                 multiple={false}
                 onChange={handleFileChange}
+              />
+              <Label className="ml-2">Arquivo PDF da Fatura</Label>
+              <Input
+                type="file"
+                className="mb-3"
+                accept=".pdf"
+                onChange={(e) => setPdfFile(e.target.files[0])}
               />
             </div>
           </div>

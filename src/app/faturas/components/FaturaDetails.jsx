@@ -13,6 +13,8 @@ import {
 import { FaturaResumo } from "./FaturaResumo";
 import Impressao from "../Impressao";
 import { Button } from "@/components/ui/button";
+import { Printer, FileText } from "lucide-react";
+import XmlToPdf from "@/app/components/XmlToPdf";
 
 export function FaturaDetails({
   fatura,
@@ -24,10 +26,20 @@ export function FaturaDetails({
   return (
     <DialogContent className="w-[90%] h-[95%] overflow-auto">
       <DialogTitle>Detalhes da Fatura {fatura.numeroDaFatura}</DialogTitle>
-      <div className="flex justify-end">
-        <Button variant="imprimir">
+      <div className="flex justify-end gap-2">
+        <Button variant="imprimir" className="w-full sm:w-auto">
           <Impressao faturaId={fatura.id} />
         </Button>
+        {fatura.pdfUrl && (
+          <Button
+            variant="outline"
+            className="w-full sm:w-auto"
+            onClick={() => window.open(fatura.pdfUrl, "_blank")}
+          >
+            <FileText className="h-4 w-4 mr-2" />
+            Visualizar PDF
+          </Button>
+        )}
       </div>
       <DialogDescription>
         Informações detalhadas das CT-es da fatura.
