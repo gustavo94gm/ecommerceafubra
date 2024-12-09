@@ -31,7 +31,8 @@ export default function XmlToPdf() {
     pdf.text('de Transporte Eletrônico', 85, 46);
     
     pdf.rect(5, 48, 140, 25, 'S');
-    pdf.setFontSize(10);
+    pdf.setFontSize(8);
+    pdf.text('REMETENTE', 7, 51);
     pdf.text(data.emitente || '', 7, 55);
     pdf.setFontSize(8);
     pdf.text(data.enderEmit?.xLgr || '', 7, 60);
@@ -43,20 +44,20 @@ export default function XmlToPdf() {
     pdf.text('MODAL', 165, 55);
     pdf.setFontSize(10);
     pdf.text('Rodoviário', 165, 65);
-    
+
     pdf.rect(5, 74, 200, 15, 'S');
     pdf.setFontSize(8);
     pdf.text('MODELO', 7, 78);
     pdf.text('SÉRIE', 45, 78);
     pdf.text('NÚMERO', 80, 78);
-    pdf.text('FOLHA', 120, 78);
+    pdf.text('NÚMERO DE PROTOCOLO', 110, 78);
     pdf.text('DATA E HORA DE EMISSÃO', 160, 78);
     
     pdf.setFontSize(10);
     pdf.text('57', 7, 85);
     pdf.text(data.serie || '', 45, 85);
     pdf.text(data.numero || '', 80, 85);
-    pdf.text('1/1', 120, 85);
+    pdf.text(data.protocolo || '', 110, 85);
     pdf.text(data.dataEmissao ? new Date(data.dataEmissao).toLocaleString() : '', 160, 85);
     
     pdf.rect(5, 90, 200, 12, 'S');
@@ -98,6 +99,15 @@ export default function XmlToPdf() {
     pdf.text('VALOR TOTAL DO SERVIÇO', 152, 123);
     pdf.setFontSize(10);
     pdf.text(formatCurrency(data.vTPrest) || '', 152, 140);
+
+    pdf.rect(5, 160, 200, 25, 'S');
+    pdf.setFontSize(8);
+    pdf.text('DESTINATÁRIO', 7, 165);
+    pdf.text(data.dest.nome || '', 7, 169);
+    pdf.setFontSize(8);
+    pdf.text(`${data.dest.endereco.logradouro || ''}, ${data.dest.endereco.numero || ''}`, 7, 173);
+    pdf.text(`${data.dest.endereco.bairro || ''} - ${data.dest.endereco.municipio || ''} - ${data.dest.endereco.uf || ''}`, 7, 177);
+    pdf.text(`CPF/CNPJ: ${data.dest.documento || ''}`, 7, 181);
   };
 
   const formatCurrency = (value) => {
@@ -169,37 +179,55 @@ export default function XmlToPdf() {
             xNome: comp.querySelector('xNome')?.textContent,
             vComp: comp.querySelector('vComp')?.textContent
           })),
+          protocolo: xmlDoc.querySelector('nProt')?.textContent,
           rem: {
             nome: xmlDoc.querySelector('rem xNome')?.textContent,
-            cnpj: xmlDoc.querySelector('rem CNPJ')?.textContent,
+            documento: xmlDoc.querySelector('rem CNPJ')?.textContent || xmlDoc.querySelector('rem CPF')?.textContent,
+            ie: xmlDoc.querySelector('rem IE')?.textContent,
+            fone: xmlDoc.querySelector('rem fone')?.textContent,
             endereco: {
               logradouro: xmlDoc.querySelector('enderReme xLgr')?.textContent,
               numero: xmlDoc.querySelector('enderReme nro')?.textContent,
+              complemento: xmlDoc.querySelector('enderReme xCpl')?.textContent,
               bairro: xmlDoc.querySelector('enderReme xBairro')?.textContent,
               municipio: xmlDoc.querySelector('enderReme xMun')?.textContent,
               uf: xmlDoc.querySelector('enderReme UF')?.textContent,
+              cep: xmlDoc.querySelector('enderReme CEP')?.textContent?.replace(/^(\d{5})(\d{3})$/, '$1-$2')
             }
           },
           dest: {
             nome: xmlDoc.querySelector('dest xNome')?.textContent,
-            cnpj: xmlDoc.querySelector('dest CNPJ')?.textContent || xmlDoc.querySelector('dest CPF')?.textContent,
+            documento: xmlDoc.querySelector('dest CNPJ')?.textContent || xmlDoc.querySelector('dest CPF')?.textContent,
+            ie: xmlDoc.querySelector('dest IE')?.textContent,
+            fone: xmlDoc.querySelector('dest fone')?.textContent,
             endereco: {
               logradouro: xmlDoc.querySelector('enderDest xLgr')?.textContent,
               numero: xmlDoc.querySelector('enderDest nro')?.textContent,
+              complemento: xmlDoc.querySelector('enderDest xCpl')?.textContent,
               bairro: xmlDoc.querySelector('enderDest xBairro')?.textContent,
               municipio: xmlDoc.querySelector('enderDest xMun')?.textContent,
               uf: xmlDoc.querySelector('enderDest UF')?.textContent,
+              cep: xmlDoc.querySelector('enderDest CEP')?.textContent?.replace(/^(\d{5})(\d{3})$/, '$1-$2')
             }
           },
           infCarga: {
-            vCarga: xmlDoc.querySelector('vCarga')?.textContent,
+            vCarga: parseFloat(xmlDoc.querySelector('vCarga')?.textContent || '0').toLocaleString('pt-BR', {
+              style: 'currency',
+              currency: 'BRL'
+            }),
             proPred: xmlDoc.querySelector('proPred')?.textContent,
             qCarga: xmlDoc.querySelector('qCarga')?.textContent,
           },
           ICMS: {
-            vBC: xmlDoc.querySelector('vBC')?.textContent,
-            pICMS: xmlDoc.querySelector('pICMS')?.textContent,
-            vICMS: xmlDoc.querySelector('vICMS')?.textContent,
+            vBC: parseFloat(xmlDoc.querySelector('vBC')?.textContent || '0').toLocaleString('pt-BR', {
+              style: 'currency',
+              currency: 'BRL'
+            }),
+            pICMS: xmlDoc.querySelector('pICMS')?.textContent + '%',
+            vICMS: parseFloat(xmlDoc.querySelector('vICMS')?.textContent || '0').toLocaleString('pt-BR', {
+              style: 'currency',
+              currency: 'BRL'
+            }),
           }
         };
 
