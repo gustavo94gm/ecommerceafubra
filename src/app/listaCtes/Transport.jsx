@@ -251,11 +251,11 @@ export default function Transport() {
         method: "POST",
         body: formData,
       });
-      
+
       if (!uploadResponse.ok) {
         throw new Error("Falha ao fazer upload do PDF");
       }
-      
+
       const { fileId, webViewLink } = await uploadResponse.json();
 
       const valorTotalFaturaNumerico = BRL(valorTotalFatura).value;
@@ -362,20 +362,26 @@ export default function Transport() {
                 </PopoverTrigger>
                 <PopoverContent className="p-0">
                   <Command>
-                    <CommandInput placeholder="Pesquise uma transportadora" />
+                    <CommandInput
+                      placeholder="Pesquise uma transportadora"
+                      className="h-9"
+                    />
                     <CommandList>
-                      <CommandEmpty>Transportadora não encontrada</CommandEmpty>
+                      <CommandEmpty></CommandEmpty>
                       <CommandGroup>
                         {Array.isArray(transportadoras) &&
                         transportadoras.length > 0 ? (
                           transportadoras.map((t) => (
                             <CommandItem
                               key={t.id}
-                              value={t.id.toString()}
-                              onSelect={(currentValue) => {
-                                setValue(currentValue);
+                              value={`${t.id}-${
+                                t.nome
+                              }-${getTransportadoraDisplayName(t.nome)}`}
+                              onSelect={() => {
+                                setValue(t.id.toString());
                                 setOpen(false);
                               }}
+                              className="cursor-pointer"
                             >
                               <Check
                                 className={cn(
